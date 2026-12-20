@@ -25,6 +25,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLConnection;
@@ -34,6 +35,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.concurrent.Semaphore;
@@ -44,6 +47,8 @@ import javax.xml.parsers.ParserConfigurationException;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -70,7 +75,15 @@ import android.os.PowerManager.WakeLock;
 import android.os.StatFs;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.View;
 import android.view.WindowManager;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 @SuppressLint("Wakelock")
@@ -89,10 +102,40 @@ public class MinistroActivity extends Activity
     private String m_rootPath = null;
     private WakeLock m_wakeLock = null;
 
+    private boolean m_userMode = false;
+    private TextView m_status = null;
+    private TextView m_info = null;
+    private TextView m_error = null;
+    private TextView m_confirmInfo = null;
+    private LinearLayout m_confirmButtons = null;
+    private Button m_confirmDownload = null;
+    private Button m_confirmCancel = null;
+    private ProgressBar m_progress = null;
+    private ListView m_versions = null;
+    private Button m_download = null;
+    private ArrayAdapter<String> m_adapter = null;
+    private final ArrayList<VersionInfo> m_versionItems = new ArrayList<VersionInfo>();
+    private String m_selectedVersion = null;
+    private int m_selectedIndex = -1;
+    private String m_apiAbiPath = null;
+    private HashMap<String, Library> m_pendingLibraries = null;
+
+    private static class VersionInfo
+    {
+        String version;
+        String changelog;
+        String abi;
+        int api;
+        String lastModified;
+        boolean latest;
+    }
+
     private void checkNetworkAndDownload(final boolean update, boolean checkOnline)
     {
         if (!checkOnline || isOnline(this))
             new CheckLibraries().execute(update);
+        else if (m_userMode)
+            setError(getString(R.string.ministro_network_access_msg));
         else
         {
             AlertDialog.Builder builder = new AlertDialog.Builder(MinistroActivity.this);
@@ -185,6 +228,20 @@ public class MinistroActivity extends Activity
         final StatFs stat = new StatFs(m_rootPath);
         if (stat.getAvailableBlocks() < (size/stat.getBlockSize() + 1))
         {
+            if (m_userMode)
+            {
+                final String message = getResources().getString(R.string.ministro_disk_space_msg,
+                        (size/stat.getBlockSize() - stat.getAvailableBlocks()) * stat.getBlockSize() / 1024 + "Kb");
+                runOnUiThread(new Runnable()
+                {
+                    public void run()
+                    {
+                        setError(message);
+                    }
+                });
+                return false;
+            }
+
             runOnUiThread(new Runnable()
             {
                 public void run()
@@ -320,7 +377,14 @@ public class MinistroActivity extends Activity
                 m_id = -1;
                 m_session = MinistroService.instance().getUpdateSession();
                 if (m_session != null)
-                    checkNetworkAndDownload(true, true);
+                {
+                    if (m_userMode)
+                        new LoadVersions().execute();
+                    else
+                        checkNetworkAndDownload(true, true);
+                }
+                else if (m_userMode)
+                    setError(getString(R.string.qt_libs_check_failed));
                 else
                 {
                     Toast.makeText(MinistroActivity.this,
@@ -409,8 +473,10 @@ public class MinistroActivity extends Activity
             root = dom.getDocumentElement();
             root.normalize();
             double version = Double.valueOf(root.getAttribute("latest"));
+            if (m_selectedVersion != null && m_selectedVersion.length() > 0)
+                version = Double.valueOf(m_selectedVersion);
             double sver = m_session.getVersion(sourceId);
-            if (sver >= version)
+            if ((m_selectedVersion == null || m_selectedVersion.length() == 0) && sver >= version)
                 return sver;
 
             if (checkOnly)
@@ -418,7 +484,9 @@ public class MinistroActivity extends Activity
             String supportedFeatures = null;
             if (root.hasAttribute("features"))
                 supportedFeatures = root.getAttribute("features");
-            connection = m_session.getLibsXmlUrl(sourceId, version + deviceSupportedFeatures(supportedFeatures)).openConnection();
+            String libsVersion = version + ((m_selectedVersion == null || m_selectedVersion.length() == 0)
+                    ? deviceSupportedFeatures(supportedFeatures) : "");
+            connection = m_session.getLibsXmlUrl(sourceId, libsVersion).openConnection();
             connection.setConnectTimeout(CONNECTION_TIMEOUT);
             connection.setReadTimeout(READ_TIMEOUT);
             String xmlFilePath = MinistroService.instance().getVersionXmlFile(sourceId, m_session.getRepository());
@@ -458,10 +526,20 @@ public class MinistroActivity extends Activity
         private ProgressDialog m_dialog = null;
         private String m_status = getResources().getString(R.string.start_downloading_msg);
         private int m_totalSize = 0, m_totalProgressSize = 0;
+        private String m_lastError = null;
 
         @Override
         protected void onPreExecute()
         {
+            if (m_userMode)
+            {
+                showProgress(100);
+                setStatus(m_status);
+                clearError();
+                m_lastError = null;
+                super.onPreExecute();
+                return;
+            }
             m_dialog = new ProgressDialog(MinistroActivity.this);
             m_dialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
             m_dialog.setTitle(getResources().getString(R.string.downloading_qt_libraries_msg));
@@ -492,12 +570,20 @@ public class MinistroActivity extends Activity
             for (int i = 0; i < 2; i++)
             {
                 MessageDigest digester = MessageDigest.getInstance("SHA-1");
-                URLConnection connection = new URL(url).openConnection();
+                HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+                connection.setConnectTimeout(CONNECTION_TIMEOUT);
+                connection.setReadTimeout(READ_TIMEOUT);
                 Library.mkdirParents(rootPath, file, 1);
                 String filePath = rootPath + file;
                 int progressSize = 0;
                 try
                 {
+                    int code = connection.getResponseCode();
+                    if (code != HttpURLConnection.HTTP_OK)
+                    {
+                        m_lastError = "HTTP " + code;
+                        continue;
+                    }
                     FileOutputStream outstream = new FileOutputStream(filePath);
                     InputStream instream = connection.getInputStream();
                     int downloaded;
@@ -526,7 +612,12 @@ public class MinistroActivity extends Activity
                         return true;
                     }
                     else
+                    {
                         Log.e("Ministro", "sha1 mismatch, the file:" + file + " will be removed, expected sha1:" + fileSha1 + " got sha1:" + sha1 + " file was downloaded from " + url);
+                        m_lastError = "SHA-1 mismatch"
+                                + "\nexpected: " + fileSha1
+                                + "\nactual:   " + sha1;
+                    }
                     outstream.close();
                     File f = new File(filePath);
                     f.delete();
@@ -534,8 +625,13 @@ public class MinistroActivity extends Activity
                 catch (Exception e)
                 {
                     e.printStackTrace();
+                    m_lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
                     File f = new File(filePath);
                     f.delete();
+                }
+                finally
+                {
+                    connection.disconnect();
                 }
                 m_totalProgressSize -= progressSize;
             }
@@ -545,6 +641,7 @@ public class MinistroActivity extends Activity
         @Override
         protected Long doInBackground(Library... params)
         {
+            boolean success = true;
             try
             {
                 for (int i = 0; i < params.length; i++)
@@ -554,14 +651,18 @@ public class MinistroActivity extends Activity
                         for (int j = 0; j < params[i].needs.length; j++)
                             m_totalSize += params[i].needs[j].size;
                 }
-                m_dialog.setMax(m_totalSize);
+                if (m_dialog != null)
+                    m_dialog.setMax(m_totalSize);
                 if (!checkFreeSpace(m_totalSize))
-                    return null;
+                    return -1L;
 
-                for (int i = 0; i < params.length; i++)
+                for (int i = 0; i < params.length && success; i++)
                 {
                     if (isCancelled())
+                    {
+                        success = false;
                         break;
+                    }
 
                     synchronized (m_status)
                     {
@@ -570,7 +671,15 @@ public class MinistroActivity extends Activity
                     publishProgress(0, m_totalProgressSize);
                     String rootPath = MinistroService.instance().getLibsRootPath(params[i].sourceId, m_session.getRepository());
                     if (!DownloadItem(params[i].url, rootPath, params[i].filePath, params[i].size, params[i].sha1))
+                    {
+                        if (m_lastError != null)
+                            m_lastError = params[i].name + "\n"
+                                    + params[i].filePath + "\n"
+                                    + params[i].url + "\n"
+                                    + m_lastError;
+                        success = false;
                         break;
+                    }
 
                     if (null != params[i].needs)
                         for (int j = 0; j < params[i].needs.length; j++)
@@ -587,6 +696,12 @@ public class MinistroActivity extends Activity
                                     new File(rootPath + params[i].needs[k].filePath).delete();
                                 // remove the parent
                                 new File(rootPath + params[i].filePath).delete();
+                                if (m_lastError != null)
+                                    m_lastError = params[i].needs[j].name + "\n"
+                                            + params[i].needs[j].filePath + "\n"
+                                            + params[i].needs[j].url + "\n"
+                                            + m_lastError;
+                                success = false;
                                 break;
                             }
                         }
@@ -595,17 +710,26 @@ public class MinistroActivity extends Activity
             catch (Exception e)
             {
                 e.printStackTrace();
+                success = false;
             }
 
-            if (isCancelled())
+            if (isCancelled() && !m_userMode)
                 finishMe(Session.Result.Canceled);
 
-            return null;
+            return success ? (long) m_totalProgressSize : -1L;
         }
 
         @Override
         protected void onProgressUpdate(Integer... values)
         {
+            if (m_userMode)
+            {
+                if (m_progress != null && values.length > 1)
+                    m_progress.setProgress(values[0]);
+                if (values.length > 0)
+                    setStatus(m_status + values[0] + "%");
+                return;
+            }
             try
             {
                 if (m_dialog != null)
@@ -628,6 +752,21 @@ public class MinistroActivity extends Activity
         protected void onPostExecute(Long result)
         {
             super.onPostExecute(result);
+            if (m_userMode)
+            {
+                hideProgress();
+                if (result != null && result >= 0)
+                    setStatus(R.string.download_complete);
+                else if (m_lastError != null)
+                    setError(getString(R.string.download_failed)
+                            + "\n" + getString(R.string.qt_libs_confirm_package, m_selectedVersion)
+                            + "\n" + getString(R.string.qt_libs_path, m_apiAbiPath)
+                            + "\n\n" + m_lastError);
+                else
+                    setStatus(R.string.download_failed);
+                m_download.setEnabled(true);
+                return;
+            }
             if (m_dialog != null)
             {
                 m_dialog.dismiss();
@@ -642,10 +781,19 @@ public class MinistroActivity extends Activity
         private ProgressDialog m_dialog = null;
         private final HashMap<String, Library> newLibs = new HashMap<String, Library>();
         private String m_message;
+        private int m_sourceId = -1;
 
         @Override
         protected void onPreExecute()
         {
+            if (m_userMode)
+            {
+                showIndeterminateProgress();
+                setStatus(R.string.checking_libraries_msg);
+                clearError();
+                super.onPreExecute();
+                return;
+            }
             try
             {
                 m_dialog = ProgressDialog.show(MinistroActivity.this, null, getResources().getString(R.string.checking_libraries_msg), true, true);
@@ -776,15 +924,25 @@ public class MinistroActivity extends Activity
                     return false;
 
                 boolean refreshLibraries = false;
+                boolean failed = false;
                 for (Integer sourceId : m_session.getSourcesIds())
                 {
                     // if is an update command or the xml file doesn't exists
-                    if ((update[0] || m_session.getVersion(sourceId) < 0) && downloadVersionXmlFile(sourceId, false) > -1)
+                    if (update[0] || m_session.getVersion(sourceId) < 0)
                     {
+                        if (downloadVersionXmlFile(sourceId, false) < 0)
+                        {
+                            failed = true;
+                            continue;
+                        }
+                        m_sourceId = sourceId;
                         // get the old libraries
                         HashMap<String, Library> oldLibs = m_session.getChangedLibraries(sourceId);
                         if (oldLibs != null)
                             newLibs.putAll(oldLibs);
+                        HashMap<String, Library> missingLibs = m_session.getMissingLibraries(sourceId);
+                        if (missingLibs != null)
+                            newLibs.putAll(missingLibs);
                         refreshLibraries = true;
                         synchronized (SourcesCache.sync)
                         {
@@ -798,6 +956,8 @@ public class MinistroActivity extends Activity
 
                 if (!update[0])
                     m_session.checkModules(newLibs);
+                if (failed)
+                    return false;
                 return true;
             }
             catch (Exception e)
@@ -810,6 +970,12 @@ public class MinistroActivity extends Activity
         @Override
         protected void onProgressUpdate(String... messages)
         {
+            if (m_userMode)
+            {
+                if (messages.length > 0)
+                    setStatus(messages[0]);
+                return;
+            }
             try
             {
                 if (null != m_dialog)
@@ -825,6 +991,27 @@ public class MinistroActivity extends Activity
         @Override
         protected void onPostExecute(Boolean result)
         {
+            if (m_userMode)
+            {
+                hideProgress();
+                if (!result)
+                {
+                    setError(getString(R.string.qt_libs_check_failed));
+                    m_download.setEnabled(true);
+                }
+                else if (newLibs.size() > 0)
+                {
+                    m_pendingLibraries = new HashMap<String, Library>(newLibs);
+                    showDownloadConfirmation(m_sourceId);
+                }
+                else
+                {
+                    setStatus(R.string.qt_libs_up_to_date);
+                    m_download.setEnabled(true);
+                }
+                super.onPostExecute(result);
+                return;
+            }
             if (newLibs.size() > 0 && result)
             {
                 try
@@ -866,11 +1053,436 @@ public class MinistroActivity extends Activity
         }
     }
 
+    private void showDownloadConfirmation(int sourceId)
+    {
+        String[] path = m_apiAbiPath.split("/android-");
+        int api = Integer.parseInt(path[1]);
+        String deviceAbi = android.os.Build.CPU_ABI;
+        int deviceApi = android.os.Build.VERSION.SDK_INT;
+
+        String qtVersion = "?";
+        String loader = "?";
+        String libAbi = "";
+        try
+        {
+            File file = new File(MinistroService.instance().getVersionXmlFile(
+                    sourceId, m_session.getRepository()));
+            DocumentBuilder builder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
+            Document dom = builder.parse(file);
+            Element root = dom.getDocumentElement();
+            int qt = Integer.parseInt(root.getAttribute("qtVersion"));
+            qtVersion = ((qt >> 16) & 0xff) + "." + ((qt >> 8) & 0xff) + "." + (qt & 0xff);
+            loader = root.getAttribute("loaderClassName");
+            NodeList libs = root.getElementsByTagName("lib");
+            for (int i = 0; i < libs.getLength() && libAbi.length() == 0; i++)
+            {
+                String url = ((Element) libs.item(i)).getAttribute("url");
+                for (String name : new String[] { "arm64-v8a", "armeabi-v7a", "x86_64", "x86" })
+                    if (url.contains(name))
+                    {
+                        libAbi = name;
+                        break;
+                    }
+            }
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+
+        boolean abiOk = libAbi.length() == 0 || libAbi.equals(deviceAbi);
+        boolean apiOk = api <= deviceApi;
+        boolean qtOk = qtVersion.startsWith("5.") || qtVersion.startsWith("6.");
+        String ok = getString(R.string.qt_libs_ok);
+        String bad = getString(R.string.qt_libs_incompatible);
+
+        StringBuilder text = new StringBuilder();
+        text.append(getString(R.string.qt_libs_confirm_package, m_selectedVersion)).append('\n');
+        text.append(getString(R.string.qt_libs_confirm_abi,
+                libAbi.length() == 0 ? "?" : libAbi, deviceAbi, abiOk ? ok : bad)).append('\n');
+        text.append(getString(R.string.qt_libs_confirm_api,
+                api, deviceApi, apiOk ? ok : bad)).append('\n');
+        text.append(getString(R.string.qt_libs_confirm_qt,
+                qtVersion, loader, qtOk ? ok : bad));
+
+        m_confirmInfo.setText(text.toString());
+        m_confirmInfo.setVisibility(View.VISIBLE);
+        m_confirmDownload.setText(abiOk && apiOk && qtOk
+                ? R.string.download_selected
+                : R.string.download_anyway);
+        m_confirmButtons.setVisibility(View.VISIBLE);
+        m_download.setEnabled(false);
+    }
+
+    private void initUserInterface()
+    {
+        m_status = (TextView) findViewById(R.id.status);
+        m_info = (TextView) findViewById(R.id.info);
+        m_error = (TextView) findViewById(R.id.error);
+        m_progress = (ProgressBar) findViewById(R.id.progress);
+        m_versions = (ListView) findViewById(R.id.versions);
+        m_download = (Button) findViewById(R.id.download);
+        m_confirmInfo = (TextView) findViewById(R.id.confirm_info);
+        m_confirmButtons = (LinearLayout) findViewById(R.id.confirm_buttons);
+        m_confirmDownload = (Button) findViewById(R.id.confirm_download);
+        m_confirmCancel = (Button) findViewById(R.id.confirm_cancel);
+
+        m_adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_single_choice);
+        m_versions.setAdapter(m_adapter);
+        m_versions.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+        m_versions.setOnItemClickListener(new AdapterView.OnItemClickListener()
+        {
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id)
+            {
+                m_selectedIndex = position;
+                m_download.setEnabled(true);
+            }
+        });
+
+        m_download.setEnabled(false);
+        m_download.setOnClickListener(new View.OnClickListener()
+        {
+            public void onClick(View v)
+            {
+                if (m_selectedIndex < 0 || m_selectedIndex >= m_versionItems.size() || m_session == null)
+                    return;
+                m_selectedVersion = m_versionItems.get(m_selectedIndex).version;
+                m_download.setEnabled(false);
+                checkNetworkAndDownload(true, true);
+            }
+        });
+
+        m_confirmDownload.setOnClickListener(new View.OnClickListener()
+        {
+            public void onClick(View v)
+            {
+                if (m_pendingLibraries == null)
+                    return;
+                Library[] libs = new Library[m_pendingLibraries.size()];
+                libs = m_pendingLibraries.values().toArray(libs);
+                m_pendingLibraries = null;
+                m_confirmInfo.setVisibility(View.GONE);
+                m_confirmButtons.setVisibility(View.GONE);
+                new DownloadManager().execute(libs);
+            }
+        });
+
+        m_confirmCancel.setOnClickListener(new View.OnClickListener()
+        {
+            public void onClick(View v)
+            {
+                m_pendingLibraries = null;
+                m_confirmInfo.setVisibility(View.GONE);
+                m_confirmButtons.setVisibility(View.GONE);
+                m_download.setEnabled(true);
+                setStatus(R.string.ministro_canceled);
+            }
+        });
+
+        ((Button) findViewById(R.id.refresh)).setOnClickListener(new View.OnClickListener()
+        {
+            public void onClick(View v)
+            {
+                if (MinistroService.instance() != null)
+                    new LoadVersions().execute();
+            }
+        });
+
+        ((Button) findViewById(R.id.settings)).setOnClickListener(new View.OnClickListener()
+        {
+            public void onClick(View v)
+            {
+                startActivity(new Intent(MinistroActivity.this, MinistroConfigActivity.class));
+            }
+        });
+    }
+
+    private String getAbiDir()
+    {
+        String abi = android.os.Build.CPU_ABI;
+        if ("x86_64".equals(abi))
+            return "x86-64";
+        return abi;
+    }
+
+    private String formatHttpDate(String value)
+    {
+        if (value == null)
+            return "-";
+        try
+        {
+            SimpleDateFormat in = new SimpleDateFormat(
+                    "EEE, dd MMM yyyy HH:mm:ss zzz", java.util.Locale.US);
+            SimpleDateFormat out = new SimpleDateFormat(
+                    "yyyy-MM-dd", java.util.Locale.US);
+            return out.format(in.parse(value));
+        }
+        catch (Exception e)
+        {
+            return "-";
+        }
+    }
+
+    private void setStatus(int resId)
+    {
+        if (m_status != null)
+            m_status.setText(resId);
+    }
+
+    private void setStatus(String text)
+    {
+        if (m_status != null)
+            m_status.setText(text);
+    }
+
+    private void clearError()
+    {
+        if (m_error != null)
+        {
+            m_error.setText("");
+            m_error.setVisibility(View.GONE);
+        }
+    }
+
+    private void setError(String text)
+    {
+        if (m_error != null)
+        {
+            m_error.setText(text);
+            m_error.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void showIndeterminateProgress()
+    {
+        if (m_progress != null)
+        {
+            m_progress.setIndeterminate(true);
+            m_progress.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void showProgress(int max)
+    {
+        if (m_progress != null)
+        {
+            m_progress.setIndeterminate(false);
+            m_progress.setMax(max);
+            m_progress.setProgress(0);
+            m_progress.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void hideProgress()
+    {
+        if (m_progress != null)
+            m_progress.setVisibility(View.GONE);
+    }
+
+    private void setInfo(String path, String latest, String updated)
+    {
+        String[] parts = path.split("/android-");
+        StringBuilder text = new StringBuilder();
+        text.append(getString(R.string.qt_libs_arch, parts[0])).append('\n');
+        int api = Integer.parseInt(parts[1]);
+        if (api == android.os.Build.VERSION.SDK_INT)
+            text.append(getString(R.string.qt_libs_api, api)).append('\n');
+        else
+            text.append(getString(R.string.qt_libs_api_fallback, api, android.os.Build.VERSION.SDK_INT)).append('\n');
+        text.append(getString(R.string.qt_libs_repository, MinistroService.instance().getRepository())).append('\n');
+        text.append(getString(R.string.qt_libs_path, path)).append('\n');
+        text.append(getString(R.string.qt_libs_updated, updated)).append('\n');
+        text.append(getString(R.string.qt_libs_latest, latest));
+        m_info.setText(text.toString());
+    }
+
+    private class LoadVersions extends AsyncTask<Void, Void, Boolean>
+    {
+        private final StringBuilder m_errors = new StringBuilder();
+        private Element m_root = null;
+        private String m_path = null;
+        private String m_repositoryUpdated = "-";
+
+        @Override
+        protected void onPreExecute()
+        {
+            setStatus(R.string.qt_libs_loading);
+            clearError();
+            m_adapter.clear();
+            m_versionItems.clear();
+            m_selectedIndex = -1;
+            m_download.setEnabled(false);
+            showIndeterminateProgress();
+        }
+
+        @Override
+        protected Boolean doInBackground(Void... params)
+        {
+            try
+            {
+                java.util.Collection<Integer> ids = MinistroService.instance().getSourcesIds();
+                if (ids.isEmpty())
+                    ids = MinistroService.instance().getSourcesIds(Session.NECESSITAS_SOURCE);
+                if (ids.isEmpty())
+                    throw new IllegalStateException("No sources configured");
+                int sourceId = ids.iterator().next();
+                String source = MinistroService.instance().getSource(sourceId);
+                String repository = MinistroService.instance().getRepository();
+                String abi = getAbiDir();
+                int sdk = android.os.Build.VERSION.SDK_INT;
+                int[] levels = { sdk, 25, 21, 19, 15 };
+
+                for (int i = 0; i < levels.length; i++)
+                {
+                    int api = levels[i];
+                    if (i > 0 && api == levels[0])
+                        continue;
+                    String path = abi + "/android-" + api;
+                    String url = source + repository + "/" + path + "/versions.xml";
+                    java.net.HttpURLConnection connection = (java.net.HttpURLConnection) new URL(url).openConnection();
+                    connection.setConnectTimeout(CONNECTION_TIMEOUT);
+                    connection.setReadTimeout(READ_TIMEOUT);
+                    try
+                    {
+                        int code = connection.getResponseCode();
+                        if (code == java.net.HttpURLConnection.HTTP_OK)
+                        {
+                            m_repositoryUpdated = formatHttpDate(
+                                    connection.getHeaderField("Last-Modified"));
+                            DocumentBuilder builder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
+                            Document dom = builder.parse(connection.getInputStream());
+                            m_root = dom.getDocumentElement();
+                            m_path = path;
+                            m_apiAbiPath = path;
+                            m_session.setApiAbiPath(path);
+                            buildVersionItems(sourceId);
+                            return true;
+                        }
+                        m_errors.append(path).append("  HTTP ").append(code).append('\n');
+                    }
+                    finally
+                    {
+                        connection.disconnect();
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                m_errors.append(e.getClass().getSimpleName()).append(": ").append(e.getMessage());
+            }
+            return false;
+        }
+
+        @Override
+        protected void onPostExecute(Boolean result)
+        {
+            hideProgress();
+            if (isFinishing())
+                return;
+            if (!result || m_root == null)
+            {
+                setError(getString(R.string.qt_libs_none_found, m_errors.toString()));
+                return;
+            }
+
+            String latest = m_root.getAttribute("latest");
+            for (VersionInfo info : m_versionItems)
+            {
+                String label = info.latest
+                        ? getString(R.string.qt_libs_latest_label)
+                        : info.changelog;
+                m_adapter.add(info.version + "  " + label + "\n"
+                        + getString(R.string.version_meta,
+                                info.abi, info.api, info.lastModified));
+            }
+
+            if (m_versionItems.isEmpty())
+            {
+                setError(getString(R.string.qt_libs_empty_list));
+                return;
+            }
+
+            m_versions.setItemChecked(0, true);
+            m_selectedIndex = 0;
+            m_download.setEnabled(true);
+            setInfo(m_path, latest, m_repositoryUpdated);
+            setStatus(getString(R.string.qt_libs_loaded, m_versionItems.size()));
+        }
+
+        private void buildVersionItems(int sourceId)
+        {
+            String[] parts = m_path.split("/android-");
+            String abi = parts[0];
+            int api = Integer.parseInt(parts[1]);
+
+            String latest = m_root.getAttribute("latest");
+            if (latest.length() > 0)
+                addVersion(sourceId, latest, null, true, abi, api);
+
+            NodeList list = m_root.getElementsByTagName("changelog");
+            for (int i = 0; i < list.getLength(); i++)
+            {
+                Node node = list.item(i);
+                if (node.getNodeType() != Node.ELEMENT_NODE)
+                    continue;
+                Element e = (Element) node;
+                String version = e.getAttribute("version");
+                if (version.equals(latest))
+                    continue;
+                addVersion(sourceId, version, e.getTextContent(), false, abi, api);
+            }
+        }
+
+        private void addVersion(int sourceId, String version, String changelog,
+                boolean latest, String abi, int api)
+        {
+            VersionInfo info = new VersionInfo();
+            info.version = version;
+            info.changelog = changelog;
+            info.latest = latest;
+            info.abi = abi;
+            info.api = api;
+            info.lastModified = getLastModified(sourceId, version);
+            m_versionItems.add(info);
+        }
+
+        private String getLastModified(int sourceId, String version)
+        {
+            java.net.HttpURLConnection connection = null;
+            try
+            {
+                String url = m_session.getLibsXmlUrl(sourceId, version).toString();
+                connection = (java.net.HttpURLConnection) new URL(url).openConnection();
+                connection.setRequestMethod("HEAD");
+                connection.setConnectTimeout(CONNECTION_TIMEOUT);
+                connection.setReadTimeout(READ_TIMEOUT);
+                String value = connection.getHeaderField("Last-Modified");
+                return formatHttpDate(value);
+            }
+            catch (Exception e)
+            {
+                return "-";
+            }
+            finally
+            {
+                if (connection != null)
+                    connection.disconnect();
+            }
+        }
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.main);
+        m_userMode = !getIntent().hasExtra("id");
+        if (m_userMode)
+        {
+            setContentView(R.layout.qt_libraries);
+            initUserInterface();
+        }
+        else
+            setContentView(R.layout.main);
         m_rootPath = getFilesDir().getAbsolutePath() + "/dl/";
         File dir = new File(m_rootPath);
         dir.mkdirs();

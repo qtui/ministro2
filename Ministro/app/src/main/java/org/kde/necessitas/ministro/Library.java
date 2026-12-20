@@ -217,7 +217,7 @@ class Library
                     continue;
                 }
                 need.name = lib.getAttribute("name");
-                need.url = lib.getAttribute("url");
+                need.url = normalizeUrl(lib.getAttribute("url"));
                 need.sha1 = lib.getAttribute("sha1");
                 need.size = Long.valueOf(lib.getAttribute("size"));
                 if (lib.hasAttribute("type"))
@@ -231,6 +231,19 @@ class Library
         return needs.toArray(_needs);
     }
 
+    public static String normalizeUrl(String url)
+    {
+        if (url == null)
+            return null;
+        if (url.startsWith("https://distribute.kde.org/"))
+            return "https://files.kde.org/" + url.substring("https://distribute.kde.org/".length());
+        if (url.startsWith("http://distribute.kde.org/"))
+            return "https://files.kde.org/" + url.substring("http://distribute.kde.org/".length());
+        if (url.startsWith("http://files.kde.org/"))
+            return "https://files.kde.org/" + url.substring("http://files.kde.org/".length());
+        return url;
+    }
+
     @SuppressLint("DefaultLocale")
     public static Library getLibrary(Element libNode, boolean includeNeed) throws IOException
     {
@@ -240,7 +253,7 @@ class Library
         lib.filePath = new File(libNode.getAttribute("file")).getCanonicalPath();
         lib.name = libNode.getAttribute("name");
         lib.sha1 = libNode.getAttribute("sha1").toUpperCase();
-        lib.url = libNode.getAttribute("url");
+        lib.url = normalizeUrl(libNode.getAttribute("url"));
         try
         {
             lib.level = Integer.parseInt(libNode.getAttribute("level"));

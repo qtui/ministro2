@@ -93,6 +93,7 @@ public class Session
     private String m_repository = null;
 
     private ArrayList<Integer> m_sourcesIds = null;
+    private String m_apiAbiPath = null;
     private SparseArray<HashMap<String, Library>> m_downloadedLibrariesMap = new SparseArray<HashMap<String, Library>>();
     private int m_displayDPI = -1;
     private String[] m_themes = null;
@@ -334,12 +335,28 @@ public class Session
 
     URL getVersionsFileUrl(Integer sourceId) throws MalformedURLException
     {
-        return new URL(m_service.getSource(sourceId) + getRepository() + "/" + android.os.Build.CPU_ABI + "/android-" + android.os.Build.VERSION.SDK_INT + "/versions.xml");
+        return new URL(m_service.getSource(sourceId) + getRepository() + "/" + getApiAbiPath() + "/versions.xml");
     }
 
     URL getLibsXmlUrl(Integer sourceId, String version) throws MalformedURLException
     {
-        return new URL(m_service.getSource(sourceId) + getRepository() + "/" + android.os.Build.CPU_ABI + "/android-" + android.os.Build.VERSION.SDK_INT + "/libs-" + version + ".xml");
+        return new URL(m_service.getSource(sourceId) + getRepository() + "/" + getApiAbiPath() + "/libs-" + version + ".xml");
+    }
+
+    public void setApiAbiPath(String path)
+    {
+        m_apiAbiPath = path;
+    }
+
+    private String getApiAbiPath()
+    {
+        if (m_apiAbiPath != null && m_apiAbiPath.length() > 0)
+            return m_apiAbiPath;
+
+        String abi = android.os.Build.CPU_ABI;
+        if ("x86_64".equals(abi))
+            abi = "x86-64";
+        return abi + "/android-" + android.os.Build.VERSION.SDK_INT;
     }
 
     // this method reload all downloaded libraries
@@ -682,6 +699,41 @@ public class Session
                  }
             }
             return changedLibs;
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public HashMap<String, Library> getMissingLibraries(Integer sourceId)
+    {
+        HashMap<String, Library> available = new HashMap<String, Library>();
+        HashMap<String, Library> downloaded = new HashMap<String, Library>();
+        try
+        {
+            File file = new File(m_service.getVersionXmlFile(sourceId, getRepository()));
+            if (!file.exists())
+                return null;
+
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document dom = builder.parse(new FileInputStream(file));
+            Element root = dom.getDocumentElement();
+            root.normalize();
+
+            Library.loadLibs(root.getFirstChild(),
+                    m_service.getLibsRootPath(sourceId, getRepository()),
+                    sourceId, available, downloaded, true);
+
+            for (String name : downloaded.keySet())
+                available.remove(name);
+
+            HashMap<String, Library> missing = new HashMap<String, Library>();
+            for (Library lib : available.values())
+                missing.put(lib.name + "_" + sourceId, lib);
+            return missing;
         }
         catch (Exception e)
         {
