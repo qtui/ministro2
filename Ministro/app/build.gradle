@@ -1,16 +1,28 @@
 apply plugin: 'com.android.application'
+
 android {
-    compileSdkVersion 24
-    buildToolsVersion "24.0.1"
+    namespace 'org.kde.necessitas.ministro'
+    compileSdk 33
+    buildToolsVersion "34.0.0"
 
     defaultConfig {
         applicationId "org.kde.necessitas.ministro"
         minSdkVersion 4
         targetSdkVersion 24
+    }
 
-        ndk {
-            moduleName "ministro"
-            ldLibs "log"
+    buildFeatures {
+        aidl true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 
