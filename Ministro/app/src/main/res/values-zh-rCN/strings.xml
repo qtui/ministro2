@@ -19,4 +19,15 @@
     <string name="ministro_repository_changed_tap_msg">Ministro资源库已更改 轻敲进行更新。</string>
     <string name="invalid_parameters">参数无效</string>
     <string name="dependencies_error">Ministro不能满足您的应用程序依赖需求</string>
+    <string name="main_description">为 Qt 应用提供共享的 Qt 库</string>
+    <string name="main_status">Ministro %1$s</string>
+    <string name="main_status_unknown">Ministro 版本未知</string>
+    <string name="main_install_qt_libs">安装/更新 Qt 库</string>
+    <string name="main_manage_providers">管理 Qt Provider</string>
+    <string name="main_settings">设置</string>
+    <string name="main_about">关于</string>
+    <string name="main_about_message">Ministro 为 Qt 应用管理共享的 Qt 库。</string>
+    <string name="provider_management_not_implemented">Provider 管理尚未实现。</string>
+    <string name="no_qt_libs_update">没有可更新的 Qt 库</string>
+    <string name="qt_libs_check_failed">检查 Qt 库更新失败。</string>
 </resources>

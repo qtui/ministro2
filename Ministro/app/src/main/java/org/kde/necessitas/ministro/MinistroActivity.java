@@ -64,12 +64,14 @@ import android.net.NetworkInfo;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.PowerManager.WakeLock;
 import android.os.StatFs;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.WindowManager;
+import android.widget.Toast;
 
 @SuppressLint("Wakelock")
 public class MinistroActivity extends Activity
@@ -320,7 +322,12 @@ public class MinistroActivity extends Activity
                 if (m_session != null)
                     checkNetworkAndDownload(true, true);
                 else
+                {
+                    Toast.makeText(MinistroActivity.this,
+                            R.string.no_qt_libs_update,
+                            Toast.LENGTH_SHORT).show();
                     finish();
+                }
             }
         }
 
@@ -818,26 +825,43 @@ public class MinistroActivity extends Activity
         @Override
         protected void onPostExecute(Boolean result)
         {
-            try
-            {
-                if (null != m_dialog)
-                {
-                    m_dialog.dismiss();
-                    m_dialog = null;
-                }
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
             if (newLibs.size() > 0 && result)
             {
+                try
+                {
+                    if (null != m_dialog)
+                    {
+                        m_dialog.dismiss();
+                        m_dialog = null;
+                    }
+                }
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                }
+
                 Library[] libs = new Library[newLibs.size()];
                 libs = newLibs.values().toArray(libs);
                 new DownloadManager().execute(libs);
             }
             else
-                finishMe(Session.Result.Completed);
+            {
+                if (null != m_dialog)
+                {
+                    m_dialog.setMessage(result
+                            ? getString(R.string.no_qt_libs_update)
+                            : getString(R.string.qt_libs_check_failed));
+                }
+
+                new Handler().postDelayed(new Runnable()
+                {
+                    public void run()
+                    {
+                        if (!isFinishing())
+                            finishMe(Session.Result.Completed);
+                    }
+                }, 9000);
+            }
             super.onPostExecute(result);
         }
     }
