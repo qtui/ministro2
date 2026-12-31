@@ -19,7 +19,7 @@ OUT="$ROOT/build-manual"
 GEN="$OUT/gen"
 CLASSES="$OUT/classes"
 DEX="$OUT/dex"
-KEYSTORE="$OUT/debug.keystore"
+KEYSTORE="$ROOT/keystore/ministro-debug.keystore"
 APK="$ROOT/dist/ministro-shell-debug.apk"
 D8_JAR="${D8_JAR:-$(ls "$HOME"/.gradle/caches/modules-2/files-2.1/com.android.tools.build/builder/7.4.1/*/builder-7.4.1.jar 2>/dev/null | head -n1 || true)}"
 

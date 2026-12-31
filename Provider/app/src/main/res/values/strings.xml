@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Qt 6.7 Provider</string>
+    <string name="provider_info">Qt 6.7.3 shared libraries\norg.kde.ministro.provider.qt6_7\narm64-v8a</string>
+</resources>
