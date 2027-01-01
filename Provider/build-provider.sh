@@ -210,10 +210,16 @@ sed -e "s/@PACKAGE@/$PACKAGE/g" \
 
 log "[2/6] compiling resources"
 "$BT/aapt2" compile --dir "$SRC/res" -o "$OUT/res.zip"
+AAPT_ASSETS=()
+if [ -d "$ROOT/assets" ]; then
+    AAPT_ASSETS=(-A "$ROOT/assets")
+    log "assets: $ROOT/assets"
+fi
 "$BT/aapt2" link -o "$OUT/resources.apk" -I "$PLATFORM" \
     --manifest "$OUT/AndroidManifest.xml" --java "$GEN" \
     --custom-package org.kde.ministro.provider \
     --min-sdk-version "$MIN_SDK" --target-sdk-version "$TARGET_SDK" \
+    "${AAPT_ASSETS[@]}" \
     --auto-add-overlay "$OUT/res.zip"
 
 log "[3/6] compiling Java"

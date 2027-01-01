@@ -35,12 +35,76 @@ public class QtLibraryLoader
             return 2;
         if (name.contains("Qt") && name.contains("Widgets"))
             return 3;
-        return 4;
+        if (name.contains("Qt") && name.contains("Network"))
+            return 4;
+        if (name.contains("Qt") && name.contains("OpenGL"))
+            return 5;
+        if (name.contains("Qt") && name.contains("QmlModels"))
+            return 7;
+        if (name.contains("Qt") && name.contains("QmlWorkerScript"))
+            return 8;
+        if (name.contains("Qt") && name.contains("Qml"))
+            return 6;
+        if (name.contains("Qt") && name.contains("Quick"))
+            return 9;
+        return 10;
+    }
+
+    private static boolean isPlugin(String name)
+    {
+        return name.startsWith("libplugins_");
+    }
+
+    private static boolean isCore(String name)
+    {
+        if (name.equals("libc++_shared.so"))
+            return true;
+        if (isPlugin(name))
+            return false;
+        if (name.contains("Qt") && name.contains("Core"))
+            return true;
+        if (name.contains("Qt") && name.contains("Gui"))
+            return true;
+        if (name.contains("Qt") && name.contains("Widgets"))
+            return true;
+        return false;
+    }
+
+    public static List<String> loadCore(QtProviderInfo info)
+    {
+        List<String> selected = new ArrayList<String>();
+        for (String lib : info.getLibraries())
+            if (isCore(lib))
+                selected.add(lib);
+        return loadSelected(info, selected);
     }
 
     public static List<String> load(QtProviderInfo info)
     {
-        List<String> ordered = new ArrayList<String>(info.getLibraries());
+        return loadCore(info);
+    }
+
+    public static List<String> load(QtProviderInfo info, String... names)
+    {
+        List<String> selected = new ArrayList<String>();
+        for (String n : names)
+            if (info.getLibraries().contains(n))
+                selected.add(n);
+        return loadSelected(info, selected);
+    }
+
+    public static List<String> loadAll(QtProviderInfo info)
+    {
+        List<String> selected = new ArrayList<String>();
+        for (String lib : info.getLibraries())
+            if (!isPlugin(lib))
+                selected.add(lib);
+        return loadSelected(info, selected);
+    }
+
+    private static List<String> loadSelected(QtProviderInfo info, List<String> selected)
+    {
+        List<String> ordered = new ArrayList<String>(selected);
         Collections.sort(ordered, new Comparator<String>()
         {
             public int compare(String a, String b)

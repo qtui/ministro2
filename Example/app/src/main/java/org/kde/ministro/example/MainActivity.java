@@ -21,6 +21,7 @@ import java.io.File;
 
 import org.kde.ministro.QtLibraryLoader;
 import org.kde.ministro.QtProvider;
+import org.kde.ministro.QtProviderHealth;
 import org.kde.ministro.QtProviderInfo;
 
 import android.app.Activity;
@@ -107,26 +108,53 @@ public class MainActivity extends Activity
         for (String lib : info.getLibraries())
             text.append("  ").append(lib).append('\n');
 
+        boolean coreOk = false;
         try
         {
-            QtLibraryLoader.load(info);
-            text.append("Qt libraries loaded\n");
-
-            if (!m_nativeLoaded)
-            {
-                File lib = new File(getApplicationInfo().nativeLibraryDir, "libexample.so");
-                System.load(lib.getAbsolutePath());
-                m_nativeLoaded = true;
-            }
-            String version = nativeQtVersion();
-            text.append("Qt version: ").append(version);
-            setHeadline(R.string.status_success, Color.parseColor("#2e7d32"));
+            QtLibraryLoader.loadCore(info);
+            text.append("Core libraries loaded\n");
+            coreOk = true;
         }
         catch (Throwable t)
         {
             String message = t.getClass().getSimpleName() + ": " + t.getMessage();
-            text.append("Error: ").append(message);
+            text.append("Error: ").append(message).append('\n');
+        }
+
+        java.util.List<QtProviderHealth.Item> health = QtProviderHealth.check(this, info);
+        boolean healthOk = QtProviderHealth.allOk(health);
+        text.append("\nProvider health:\n");
+        for (QtProviderHealth.Item item : health)
+            text.append("  ").append(item.toString()).append('\n');
+
+        if (!coreOk)
+        {
             setHeadline(R.string.status_failed, Color.parseColor("#c62828"));
+        }
+        else if (healthOk)
+        {
+            try
+            {
+                if (!m_nativeLoaded)
+                {
+                    File lib = new File(getApplicationInfo().nativeLibraryDir, "libexample.so");
+                    System.load(lib.getAbsolutePath());
+                    m_nativeLoaded = true;
+                }
+                String version = nativeQtVersion();
+                text.append("\nQt version: ").append(version);
+                setHeadline(R.string.status_success, Color.parseColor("#2e7d32"));
+            }
+            catch (Throwable t)
+            {
+                text.append("\nError: ").append(t.getClass().getSimpleName())
+                    .append(": ").append(t.getMessage());
+                setHeadline(R.string.status_failed, Color.parseColor("#c62828"));
+            }
+        }
+        else
+        {
+            setHeadline(R.string.status_partial, Color.parseColor("#ef6c00"));
         }
 
         m_status.setText(text.toString());
