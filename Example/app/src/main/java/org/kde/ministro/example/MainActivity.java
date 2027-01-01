@@ -24,15 +24,21 @@ import org.kde.ministro.QtProvider;
 import org.kde.ministro.QtProviderInfo;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public class MainActivity extends Activity
 {
     private static final String PROVIDER_NAME = "qt6_7";
 
+    private TextView m_headline = null;
     private TextView m_status = null;
     private boolean m_nativeLoaded = false;
 
@@ -44,7 +50,9 @@ public class MainActivity extends Activity
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        m_headline = (TextView) findViewById(R.id.status_headline);
         m_status = (TextView) findViewById(R.id.status);
+
         ((Button) findViewById(R.id.refresh)).setOnClickListener(new View.OnClickListener()
         {
             public void onClick(View v)
@@ -52,17 +60,40 @@ public class MainActivity extends Activity
                 loadAndShow();
             }
         });
+        ((Button) findViewById(R.id.copy)).setOnClickListener(new View.OnClickListener()
+        {
+            public void onClick(View v)
+            {
+                copyStatus();
+            }
+        });
 
         loadAndShow();
+    }
+
+    private void setHeadline(int resId, int color)
+    {
+        m_headline.setText(resId);
+        m_headline.setTextColor(color);
+    }
+
+    private void copyStatus()
+    {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(ClipData.newPlainText("Ministro Example",
+                m_headline.getText() + "\n" + m_status.getText()));
+        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
     }
 
     private void loadAndShow()
     {
         StringBuilder text = new StringBuilder();
+        setHeadline(R.string.status_loading, Color.GRAY);
 
         QtProviderInfo info = QtProvider.find(this, PROVIDER_NAME);
         if (info == null)
         {
+            setHeadline(R.string.status_failed, Color.parseColor("#c62828"));
             text.append("Provider not installed:\n")
                 .append("org.kde.ministro.provider.").append(PROVIDER_NAME);
             m_status.setText(text.toString());
@@ -87,12 +118,15 @@ public class MainActivity extends Activity
                 System.load(lib.getAbsolutePath());
                 m_nativeLoaded = true;
             }
-            text.append("Qt version: ").append(nativeQtVersion());
+            String version = nativeQtVersion();
+            text.append("Qt version: ").append(version);
+            setHeadline(R.string.status_success, Color.parseColor("#2e7d32"));
         }
         catch (Throwable t)
         {
-            text.append("Error: ").append(t.getClass().getSimpleName())
-                .append(": ").append(t.getMessage());
+            String message = t.getClass().getSimpleName() + ": " + t.getMessage();
+            text.append("Error: ").append(message);
+            setHeadline(R.string.status_failed, Color.parseColor("#c62828"));
         }
 
         m_status.setText(text.toString());

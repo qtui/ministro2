@@ -3,4 +3,9 @@
     <string name="app_name">Ministro Qt Example</string>
     <string name="loading">Loading...</string>
     <string name="refresh">Refresh</string>
+    <string name="copy">Copy</string>
+    <string name="status_success">SUCCESS</string>
+    <string name="status_failed">FAILED</string>
+    <string name="status_loading">CHECKING...</string>
+    <string name="copied">Details copied to clipboard</string>
 </resources>

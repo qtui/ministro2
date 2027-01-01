@@ -16,6 +16,7 @@ D8_JAR="${D8_JAR:-$(ls "$HOME"/.gradle/caches/modules-2/files-2.1/com.android.to
 KEYSTORE="${KEYSTORE:-$REPO/keystore/ministro-debug.keystore}"
 
 QT_DIR="${QT_DIR:-/opt/qt/6.7.3/android_arm64_v8a}"
+QT_JAR="${QT_JAR:-$QT_DIR/jar/Qt6Android.jar}"
 NDK_CXX="${NDK_CXX:-/opt/android-ndk-r26b/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android23-clang++}"
 SDK_SRC="$REPO/SDK"
 
@@ -56,6 +57,7 @@ esac
 [ -x "$BT/zipalign" ] || die "zipalign not found at $BT"
 [ -f "$KEYSTORE" ] || die "keystore not found at $KEYSTORE"
 [ -d "$QT_DIR" ] || die "Qt dir not found: $QT_DIR"
+[ -f "$QT_JAR" ] || die "Qt Android Java jar not found: $QT_JAR"
 [ -x "$NDK_CXX" ] || die "NDK compiler not found: $NDK_CXX"
 [ -d "$SDK_SRC/org/kde/ministro" ] || die "SDK source not found: $SDK_SRC"
 
@@ -83,10 +85,11 @@ find "$SDK_SRC" "$SRC/java" "$GEN" -name '*.java' > "$OUT/sources.txt"
 "$JAVA_HOME/bin/javac" -source 8 -target 8 -bootclasspath "$PLATFORM" \
     -classpath "$PLATFORM" -d "$CLASSES" @"$OUT/sources.txt"
 
-log "[4/7] dexing"
+log "[4/7] dexing (app classes + Qt6Android.jar)"
+log "qt java jar: $QT_JAR"
 "$JAVA_HOME/bin/java" -cp "$D8_JAR" com.android.tools.r8.D8 \
     --release --min-api 23 --lib "$PLATFORM" --output "$DEX" \
-    $(find "$CLASSES" -name '*.class')
+    $(find "$CLASSES" -name '*.class') "$QT_JAR"
 
 log "[5/7] packaging"
 cp "$OUT/resources.apk" "$OUT/unsigned.apk"
