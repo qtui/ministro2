@@ -78,14 +78,13 @@ ls "$LIBS_DIR"/*.so >/dev/null 2>&1 || die "no .so found in $LIBS_DIR"
 
 # Locate Qt core library (major version is arbitrary, e.g. 5, 6, 7, ...)
 CORE_SO=""
-for f in "$LIBS_DIR"/libQt[0-9]*Core*.so; do
+for f in "$LIBS_DIR"/libQt*.so; do
     [ -e "$f" ] || continue
     base="$(basename "$f")"
-    major="${base#libQt}"
-    major="${major%%Core*}"
-    case "$major" in
-        ''|*[!0-9]*) die "unexpected Qt core filename: $base" ;;
-    esac
+    if [[ ! "$base" =~ ^libQt([0-9]+)Core_.*\.so$ ]]; then
+        continue
+    fi
+    major="${BASH_REMATCH[1]}"
     if [ -n "$CORE_SO" ]; then
         die "multiple Qt core libraries found: $(basename "$CORE_SO"), $base"
     fi
