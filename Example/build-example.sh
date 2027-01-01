@@ -17,7 +17,7 @@ KEYSTORE="${KEYSTORE:-$REPO/keystore/ministro-debug.keystore}"
 
 QT_DIR="${QT_DIR:-/opt/qt/6.7.3/android_arm64_v8a}"
 QT_JAR="${QT_JAR:-$QT_DIR/jar/Qt6Android.jar}"
-NDK_CXX="${NDK_CXX:-/opt/android-ndk-r26b/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android23-clang++}"
+NDK_CXX="${NDK_CXX:-/opt/android-ndk-r25c/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android23-clang++}"
 SDK_SRC="$REPO/SDK"
 
 APP="$ROOT/app"
@@ -81,7 +81,7 @@ log "[2/7] compiling resources"
     --auto-add-overlay "$OUT/res.zip"
 
 log "[3/7] compiling Java (SDK source + example)"
-find "$SDK_SRC" "$SRC/java" "$GEN" -name '*.java' > "$OUT/sources.txt"
+find "$SDK_SRC/org/kde/ministro" "$SRC/java" "$GEN" -name '*.java' > "$OUT/sources.txt"
 "$JAVA_HOME/bin/javac" -source 8 -target 8 -bootclasspath "$PLATFORM" \
     -classpath "$PLATFORM" -d "$CLASSES" @"$OUT/sources.txt"
 
