@@ -24,6 +24,7 @@ import org.kde.ministro.QtLoadTimer;
 import org.kde.ministro.QtProvider;
 import org.kde.ministro.QtProviderHealth;
 import org.kde.ministro.QtProviderInfo;
+import org.kde.ministro.QtRuntimeCheck;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -114,10 +115,11 @@ public class MainActivity extends Activity
 
         boolean coreOk = false;
         long coreNanos = 0;
+        java.util.List<String> corePaths = new java.util.ArrayList<String>();
         try
         {
             long coreStartNanos = System.nanoTime();
-            QtLibraryLoader.loadCore(info);
+            corePaths = QtLibraryLoader.loadCore(info);
             coreNanos = System.nanoTime() - coreStartNanos;
             text.append("Core libraries loaded\n");
             coreOk = true;
@@ -189,6 +191,15 @@ public class MainActivity extends Activity
             .append('\n');
         text.append("  health check: ").append(QtLoadTimer.formatMillis(healthNanos)).append('\n');
         text.append("  total: ").append(QtLoadTimer.formatMillis(System.nanoTime() - totalStartNanos));
+
+        java.util.List<String> checkPaths = new java.util.ArrayList<String>(corePaths);
+        if (m_nativeLoaded)
+        {
+            File ownLib = new File(getApplicationInfo().nativeLibraryDir, "libexample.so");
+            if (ownLib.exists())
+                checkPaths.add(ownLib.getAbsolutePath());
+        }
+        text.append("\n\n").append(QtRuntimeCheck.format(checkPaths));
 
         m_status.setText(text.toString());
     }

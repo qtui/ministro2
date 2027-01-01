@@ -51,6 +51,7 @@ int main(int argc, char *argv[])
             .arg(qEnvironmentVariable("MINISTRO_TIMING_MAIN_LIB_MS", "0.0"));
     timing += QStringLiteral("  native/QML init: %1 ms").arg(nativeTimer.elapsed());
     qtInfo.setTimingText(timing);
+    qtInfo.setRuntimeCheckText(qEnvironmentVariable("MINISTRO_RUNTIME_CHECK"));
 
     return app.exec();
 }

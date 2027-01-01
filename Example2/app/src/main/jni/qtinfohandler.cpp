@@ -20,6 +20,19 @@ void QtInfoHandler::setTimingText(const QString &text)
     emit timingChanged();
 }
 
+QString QtInfoHandler::runtimeCheckText() const
+{
+    return m_runtimeCheckText;
+}
+
+void QtInfoHandler::setRuntimeCheckText(const QString &text)
+{
+    if (m_runtimeCheckText == text)
+        return;
+    m_runtimeCheckText = text;
+    emit runtimeCheckChanged();
+}
+
 void QtInfoHandler::showAboutQt()
 {
     QApplication::aboutQt();

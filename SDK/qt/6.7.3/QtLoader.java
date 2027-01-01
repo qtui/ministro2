@@ -31,6 +31,8 @@ import java.util.Objects;
 
 import dalvik.system.DexClassLoader;
 
+import org.kde.ministro.QtRuntimeCheck;
+
 public abstract class QtLoader {
 
     protected static final String QtTAG = "QtLoader";
@@ -51,6 +53,7 @@ public abstract class QtLoader {
     protected String m_applicationParameters = "";
     protected HashMap<String, String> m_environmentVariables = new HashMap<>();
     private final StringBuilder m_libraryLoadDetail = new StringBuilder();
+    private final ArrayList<String> m_loadedLibraryPaths = new ArrayList<>();
     private long m_mainLibraryLoadNanos = 0;
 
     private static String formatMillis(long nanos) {
@@ -540,6 +543,7 @@ public abstract class QtLoader {
         }
 
         m_libraryLoadDetail.setLength(0);
+        m_loadedLibraryPaths.clear();
         m_mainLibraryLoadNanos = 0;
         long librariesStartNanos = System.nanoTime();
         if (!loadLibraries(nativeLibraries)) {
@@ -564,6 +568,8 @@ public abstract class QtLoader {
         setEnvironmentVariable("MINISTRO_TIMING_LIBS_MS", formatMillis(totalLibrariesNanos));
         setEnvironmentVariable("MINISTRO_TIMING_MAIN_LIB_MS", formatMillis(m_mainLibraryLoadNanos));
         setEnvironmentVariable("MINISTRO_TIMING_LIB_DETAIL", m_libraryLoadDetail.toString());
+        setEnvironmentVariable("MINISTRO_RUNTIME_CHECK",
+                QtRuntimeCheck.format(new ArrayList<>(m_loadedLibraryPaths)));
         if (!mainLoaded) {
             Log.e(QtTAG, "Loading main library failed");
             finish();
@@ -580,6 +586,7 @@ public abstract class QtLoader {
             if (libFile.exists()) {
                 System.load(library);
                 loadedLib = library;
+                m_loadedLibraryPaths.add(library);
             } else {
                 Log.e(QtTAG, "Can't find '" + library + "'");
             }
