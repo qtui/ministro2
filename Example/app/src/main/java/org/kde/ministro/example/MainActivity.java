@@ -20,6 +20,7 @@ package org.kde.ministro.example;
 import java.io.File;
 
 import org.kde.ministro.QtLibraryLoader;
+import org.kde.ministro.QtLoadTimer;
 import org.kde.ministro.QtProvider;
 import org.kde.ministro.QtProviderHealth;
 import org.kde.ministro.QtProviderInfo;
@@ -88,10 +89,13 @@ public class MainActivity extends Activity
 
     private void loadAndShow()
     {
+        long totalStartNanos = System.nanoTime();
         StringBuilder text = new StringBuilder();
         setHeadline(R.string.status_loading, Color.GRAY);
 
+        long providerStartNanos = System.nanoTime();
         QtProviderInfo info = QtProvider.find(this, PROVIDER_NAME);
+        long providerNanos = System.nanoTime() - providerStartNanos;
         if (info == null)
         {
             setHeadline(R.string.status_failed, Color.parseColor("#c62828"));
@@ -109,9 +113,12 @@ public class MainActivity extends Activity
             text.append("  ").append(lib).append('\n');
 
         boolean coreOk = false;
+        long coreNanos = 0;
         try
         {
+            long coreStartNanos = System.nanoTime();
             QtLibraryLoader.loadCore(info);
+            coreNanos = System.nanoTime() - coreStartNanos;
             text.append("Core libraries loaded\n");
             coreOk = true;
         }
@@ -121,12 +128,16 @@ public class MainActivity extends Activity
             text.append("Error: ").append(message).append('\n');
         }
 
+        long healthStartNanos = System.nanoTime();
         java.util.List<QtProviderHealth.Item> health = QtProviderHealth.check(this, info);
+        long healthNanos = System.nanoTime() - healthStartNanos;
         boolean healthOk = QtProviderHealth.allOk(health);
         text.append("\nProvider health:\n");
         for (QtProviderHealth.Item item : health)
             text.append("  ").append(item.toString()).append('\n');
 
+        boolean nativeLoadedNow = false;
+        long nativeNanos = 0;
         if (!coreOk)
         {
             setHeadline(R.string.status_failed, Color.parseColor("#c62828"));
@@ -137,8 +148,11 @@ public class MainActivity extends Activity
             {
                 if (!m_nativeLoaded)
                 {
+                    long nativeStartNanos = System.nanoTime();
                     File lib = new File(getApplicationInfo().nativeLibraryDir, "libexample.so");
                     System.load(lib.getAbsolutePath());
+                    nativeNanos = System.nanoTime() - nativeStartNanos;
+                    nativeLoadedNow = true;
                     m_nativeLoaded = true;
                 }
                 String version = nativeQtVersion();
@@ -156,6 +170,25 @@ public class MainActivity extends Activity
         {
             setHeadline(R.string.status_partial, Color.parseColor("#ef6c00"));
         }
+
+        text.append("\n\nTiming:\n");
+        text.append("  provider lookup: ").append(QtLoadTimer.formatMillis(providerNanos)).append('\n');
+        if (coreOk)
+        {
+            text.append("  core libraries: ").append(QtLoadTimer.formatMillis(coreNanos)).append('\n');
+            for (QtLoadTimer.Entry entry : QtLoadTimer.getEntries())
+                text.append("    ").append(entry.name).append(": ")
+                    .append(QtLoadTimer.formatMillis(entry.nanos)).append('\n');
+        }
+        else
+        {
+            text.append("  core libraries: failed\n");
+        }
+        text.append("  native lib: ")
+            .append(nativeLoadedNow ? QtLoadTimer.formatMillis(nativeNanos) : "cached")
+            .append('\n');
+        text.append("  health check: ").append(QtLoadTimer.formatMillis(healthNanos)).append('\n');
+        text.append("  total: ").append(QtLoadTimer.formatMillis(System.nanoTime() - totalStartNanos));
 
         m_status.setText(text.toString());
     }

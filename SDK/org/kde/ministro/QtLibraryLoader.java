@@ -118,13 +118,17 @@ public class QtLibraryLoader
         });
 
         List<String> loaded = new ArrayList<String>();
+        QtLoadTimer.reset();
         for (String lib : ordered)
         {
             String path = info.getLibraryPath(lib);
             File file = new File(path);
             if (!file.exists())
                 throw new IllegalStateException("Missing library: " + path);
+            long startNanos = System.nanoTime();
             System.load(path);
+            long elapsedNanos = System.nanoTime() - startNanos;
+            QtLoadTimer.record(lib, elapsedNanos);
             loaded.add(path);
         }
         return loaded;

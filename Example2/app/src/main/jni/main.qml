@@ -5,7 +5,7 @@ Window {
     id: window
     visible: true
     width: 480
-    height: 640
+    height: 780
     title: "Qt " + qtVersion + " via Ministro Provider"
     color: "#1e3a5f"
 
@@ -63,6 +63,15 @@ Window {
             font.pixelSize: 18
             horizontalAlignment: Text.AlignHCenter
             text: "QML clicks: " + window.clicks
+        }
+
+        Text {
+            width: parent.width
+            color: "#b8cfe8"
+            font.pixelSize: 13
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            text: qtInfo.timingText
         }
     }
 

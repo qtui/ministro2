@@ -19,6 +19,7 @@ package org.kde.ministro.example2;
 
 import java.io.File;
 
+import org.kde.ministro.QtLoadTimer;
 import org.kde.ministro.QtProvider;
 import org.kde.ministro.QtProviderAssets;
 import org.kde.ministro.QtProviderHealth;
@@ -27,6 +28,7 @@ import org.kde.ministro.QtProviderInfo;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.system.Os;
 import android.util.Log;
 import android.widget.TextView;
 
@@ -82,6 +84,7 @@ public class Example2Activity extends Activity
 
     private void prepareQml() throws Exception
     {
+        long prepareStartNanos = System.nanoTime();
         QtProviderInfo info = QtProvider.find(this, PROVIDER_NAME);
         if (info == null)
             throw new IllegalStateException("Provider not installed: org.kde.ministro.provider." + PROVIDER_NAME);
@@ -91,10 +94,28 @@ public class Example2Activity extends Activity
 
         File qmlDir = new File(getFilesDir(), "qml");
         deleteRecursive(qmlDir);
+        long extractStartNanos = System.nanoTime();
         int count = QtProviderAssets.extract(this, info, "qml", qmlDir);
+        long extractNanos = System.nanoTime() - extractStartNanos;
+        long prepareNanos = System.nanoTime() - prepareStartNanos;
         Log.i(TAG, "extracted qml assets: " + count);
         if (count == 0)
             throw new IllegalStateException("Provider has no qml assets: " + info.getPackageName());
+
+        setTimingEnv("MINISTRO_TIMING_PREPARE_MS", prepareNanos);
+        setTimingEnv("MINISTRO_TIMING_EXTRACT_MS", extractNanos);
+    }
+
+    private static void setTimingEnv(String key, long nanos)
+    {
+        try
+        {
+            Os.setenv(key, QtLoadTimer.formatMillis(nanos), true);
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "set timing env failed: " + key, e);
+        }
     }
 
     private static void deleteRecursive(File f)

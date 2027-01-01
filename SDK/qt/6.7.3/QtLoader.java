@@ -26,6 +26,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Objects;
 
 import dalvik.system.DexClassLoader;
@@ -49,6 +50,12 @@ public abstract class QtLoader {
     protected String m_mainLibName;
     protected String m_applicationParameters = "";
     protected HashMap<String, String> m_environmentVariables = new HashMap<>();
+    private final StringBuilder m_libraryLoadDetail = new StringBuilder();
+    private long m_mainLibraryLoadNanos = 0;
+
+    private static String formatMillis(long nanos) {
+        return String.format(Locale.US, "%.1f", nanos / 1000000.0);
+    }
 
     /**
      * Sets and initialize the basic pieces.
@@ -532,6 +539,9 @@ public abstract class QtLoader {
             }
         }
 
+        m_libraryLoadDetail.setLength(0);
+        m_mainLibraryLoadNanos = 0;
+        long librariesStartNanos = System.nanoTime();
         if (!loadLibraries(nativeLibraries)) {
             Log.e(QtTAG, "Loading Qt native libraries failed");
             finish();
@@ -549,7 +559,12 @@ public abstract class QtLoader {
         if (m_mainLibName == null)
             m_mainLibName = getMetaData("android.app.lib_name");
         // Load main lib
-        if (!loadMainLibrary(m_mainLibName + "_" + m_preferredAbi)) {
+        boolean mainLoaded = loadMainLibrary(m_mainLibName + "_" + m_preferredAbi);
+        long totalLibrariesNanos = System.nanoTime() - librariesStartNanos;
+        setEnvironmentVariable("MINISTRO_TIMING_LIBS_MS", formatMillis(totalLibrariesNanos));
+        setEnvironmentVariable("MINISTRO_TIMING_MAIN_LIB_MS", formatMillis(m_mainLibraryLoadNanos));
+        setEnvironmentVariable("MINISTRO_TIMING_LIB_DETAIL", m_libraryLoadDetail.toString());
+        if (!mainLoaded) {
             Log.e(QtTAG, "Loading main library failed");
             finish();
         }
@@ -632,7 +647,9 @@ public abstract class QtLoader {
         QtNative.getQtThread().run(new Runnable() {
             @Override
             public void run() {
+                long startNanos = System.nanoTime();
                 m_mainLibPath = loadLibraryHelper(mainLibPath);
+                m_mainLibraryLoadNanos = System.nanoTime() - startNanos;
                 if (m_mainLibPath == null)
                     success[0] = false;
             }
@@ -660,10 +677,17 @@ public abstract class QtLoader {
             public void run() {
                 for (int i = 0; i < fullPathLibs.size(); ++i) {
                     String libName = fullPathLibs.get(i);
-                    if (loadLibraryHelper(libName) == null) {
+                    long startNanos = System.nanoTime();
+                    String loaded = loadLibraryHelper(libName);
+                    long elapsedNanos = System.nanoTime() - startNanos;
+                    if (loaded == null) {
                         success[0] = false;
                         break;
                     }
+                    if (m_libraryLoadDetail.length() > 0)
+                        m_libraryLoadDetail.append(';');
+                    m_libraryLoadDetail.append(new File(libName).getName())
+                            .append('=').append(formatMillis(elapsedNanos));
                 }
             }
         });
