@@ -24,6 +24,7 @@ import org.kde.ministro.QtLoadTimer;
 import org.kde.ministro.QtProvider;
 import org.kde.ministro.QtProviderHealth;
 import org.kde.ministro.QtProviderInfo;
+import org.kde.ministro.QtProviderInfoActivity;
 import org.kde.ministro.QtRuntimeCheck;
 
 import android.app.Activity;
@@ -68,6 +69,14 @@ public class MainActivity extends Activity
             public void onClick(View v)
             {
                 copyStatus();
+            }
+        });
+        ((Button) findViewById(R.id.provider_info)).setOnClickListener(new View.OnClickListener()
+        {
+            public void onClick(View v)
+            {
+                QtProviderInfoActivity.start(MainActivity.this,
+                        "org.kde.ministro.provider." + PROVIDER_NAME);
             }
         });
 

@@ -75,7 +75,7 @@ rm -rf "$OUT"
 mkdir -p "$GEN" "$CLASSES" "$DEX" "$STAGE/lib/arm64-v8a" "$OUT/jni" "$OUT_DIST"
 
 log "[1/8] compiling QML resources"
-(cd "$SRC/jni" && "$RCC" --name example2 example2.qrc -o "$OUT/qrc_main.cpp")
+(cd "$SRC/jni" && "$RCC" --no-zstd --name example2 example2.qrc -o "$OUT/qrc_main.cpp")
 
 log "[2/8] compiling native main library"
 "$MOC" "$SRC/jni/qtinfohandler.h" -o "$OUT/moc_qtinfohandler.cpp"
