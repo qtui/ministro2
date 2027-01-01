@@ -5,6 +5,7 @@
         <item>arm64-v8a;libc++_shared.so</item>
         <item>arm64-v8a;libQt6Core_arm64-v8a.so</item>
         <item>arm64-v8a;libQt6Gui_arm64-v8a.so</item>
+        <item>arm64-v8a;libQt6Widgets_arm64-v8a.so</item>
         <item>arm64-v8a;libQt6Network_arm64-v8a.so</item>
         <item>arm64-v8a;libQt6OpenGL_arm64-v8a.so</item>
         <item>arm64-v8a;libQt6Qml_arm64-v8a.so</item>

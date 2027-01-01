@@ -2,26 +2,73 @@ import QtQuick
 import QtQuick.Window
 
 Window {
+    id: window
     visible: true
     width: 480
     height: 640
-    title: "Qt QML via Provider"
+    title: "Qt " + qtVersion + " via Ministro Provider"
     color: "#1e3a5f"
 
     property int clicks: 0
 
-    Text {
+    Column {
         anchors.centerIn: parent
-        width: parent.width - 48
-        color: "white"
-        font.pixelSize: 26
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap
-        text: "Qt QML UI running\nfrom Provider shared libs\n\nClicks: " + clicks
+        width: parent.width - 64
+        spacing: 18
+
+        Text {
+            width: parent.width
+            color: "white"
+            font.pixelSize: 32
+            font.bold: true
+            horizontalAlignment: Text.AlignHCenter
+            text: "Qt Quick UI"
+        }
+
+        Text {
+            width: parent.width
+            color: "#d7e3f4"
+            font.pixelSize: 20
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            text: "Qt QML UI running\nfrom Provider shared libs\n\nQt version: " + qtVersion
+                + "\nPlatform: " + qtPlatform
+                + "\nArchitecture: " + qtArch
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 56
+            radius: 10
+            color: aboutArea.pressed ? "#1565c0" : "#42a5f5"
+
+            Text {
+                anchors.centerIn: parent
+                color: "white"
+                font.pixelSize: 22
+                font.bold: true
+                text: "About Qt"
+            }
+
+            MouseArea {
+                id: aboutArea
+                anchors.fill: parent
+                onClicked: qtInfo.showAboutQt()
+            }
+        }
+
+        Text {
+            width: parent.width
+            color: "#d7e3f4"
+            font.pixelSize: 18
+            horizontalAlignment: Text.AlignHCenter
+            text: "QML clicks: " + window.clicks
+        }
     }
 
     MouseArea {
         anchors.fill: parent
-        onClicked: clicks++
+        z: -1
+        onClicked: window.clicks++
     }
 }

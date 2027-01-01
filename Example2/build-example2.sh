@@ -21,6 +21,7 @@ QT_QUICK_JAR="${QT_QUICK_JAR:-$QT_DIR/jar/Qt6AndroidQuick.jar}"
 QT_APP_JAVA="${QT_APP_JAVA:-$QT_DIR/src/android/java/src/org/qtproject/qt/android/bindings/QtApplication.java}"
 QTLOADER_PATCH="${QTLOADER_PATCH:-$REPO/patches/qt/6.7.3/QtLoader.java}"
 RCC="${RCC:-/opt/qt/6.7.3/gcc_64/libexec/rcc}"
+MOC="${MOC:-/opt/qt/6.7.3/gcc_64/libexec/moc}"
 NDK_CXX="${NDK_CXX:-/opt/android-ndk-r26b/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android23-clang++}"
 SDK_SRC="$REPO/SDK"
 
@@ -66,6 +67,7 @@ esac
 [ -f "$QT_APP_JAVA" ] || die "QtApplication.java not found: $QT_APP_JAVA"
 [ -f "$QTLOADER_PATCH" ] || die "QtLoader patch not found: $QTLOADER_PATCH"
 [ -x "$RCC" ] || die "rcc not found: $RCC"
+[ -x "$MOC" ] || die "moc not found: $MOC"
 [ -x "$NDK_CXX" ] || die "NDK compiler not found: $NDK_CXX"
 [ -d "$SDK_SRC/org/kde/ministro" ] || die "SDK source not found: $SDK_SRC"
 
@@ -76,13 +78,17 @@ log "[1/8] compiling QML resources"
 (cd "$SRC/jni" && "$RCC" --name example2 example2.qrc -o "$OUT/qrc_main.cpp")
 
 log "[2/8] compiling native main library"
+"$MOC" "$SRC/jni/qtinfohandler.h" -o "$OUT/moc_qtinfohandler.cpp"
 "$NDK_CXX" -shared -fPIC -std=c++17 -O2 \
+    -I"$SRC/jni" \
     -I"$QT_DIR/include" -I"$QT_DIR/include/QtCore" \
-    -I"$QT_DIR/include/QtGui" -I"$QT_DIR/include/QtQml" \
-    -I"$QT_DIR/include/QtQuick" \
-    "$SRC/jni/main.cpp" "$OUT/qrc_main.cpp" \
+    -I"$QT_DIR/include/QtGui" -I"$QT_DIR/include/QtWidgets" \
+    -I"$QT_DIR/include/QtQml" -I"$QT_DIR/include/QtQuick" \
+    "$SRC/jni/main.cpp" "$SRC/jni/qtinfohandler.cpp" \
+    "$OUT/moc_qtinfohandler.cpp" "$OUT/qrc_main.cpp" \
     "$QT_DIR/lib/libQt6Core_arm64-v8a.so" \
     "$QT_DIR/lib/libQt6Gui_arm64-v8a.so" \
+    "$QT_DIR/lib/libQt6Widgets_arm64-v8a.so" \
     "$QT_DIR/lib/libQt6Qml_arm64-v8a.so" \
     "$QT_DIR/lib/libQt6Quick_arm64-v8a.so" \
     -Wl,-soname,libexample2_arm64-v8a.so \
