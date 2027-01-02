@@ -20,74 +20,35 @@ package org.kde.ministro.example2;
 import java.io.File;
 
 import org.kde.ministro.QtLoadTimer;
-import org.kde.ministro.QtProvider;
 import org.kde.ministro.QtProviderAssets;
-import org.kde.ministro.QtProviderHealth;
 import org.kde.ministro.QtProviderInfo;
+import org.kde.ministro.QtPreloadActivity;
 
-import android.app.Activity;
-import android.content.Intent;
-import android.os.Bundle;
 import android.system.Os;
 import android.util.Log;
-import android.widget.TextView;
 
-public class Example2Activity extends Activity
+public class Example2Activity extends QtPreloadActivity
 {
     private static final String TAG = "MinistroExample2";
     private static final String PROVIDER_NAME = "qt6_7";
 
     @Override
-    public void onCreate(Bundle savedInstanceState)
+    protected String getProviderName()
     {
-        super.onCreate(savedInstanceState);
-        try
-        {
-            prepareQml();
-        }
-        catch (Throwable t)
-        {
-            Log.e(TAG, "prepareQml failed", t);
-            setContentView(R.layout.example2_error);
-            TextView error = (TextView) findViewById(R.id.error);
-            error.setText("Provider setup failed:\n\n"
-                    + t.getClass().getSimpleName() + ": " + t.getMessage()
-                    + "\n\n" + describe(t)
-                    + "\nFiles dir: " + getFilesDir()
-                    + "\nNative dir: " + getApplicationInfo().nativeLibraryDir);
-            return;
-        }
-        startActivity(new Intent(this, QtExample2Activity.class));
-        finish();
+        return PROVIDER_NAME;
     }
 
-    private String describe(Throwable t)
+    @Override
+    protected Class<?> getNextActivityClass()
     {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Provider: ").append(PROVIDER_NAME).append('\n');
-        QtProviderInfo info = QtProvider.find(this, PROVIDER_NAME);
-        if (info == null)
-        {
-            sb.append("Provider not found\n");
-            return sb.toString();
-        }
-        sb.append("Package: ").append(info.getPackageName()).append('\n');
-        sb.append("Version: ").append(info.getVersionName()).append('\n');
-        sb.append("Libs: ").append(info.getLibraries().size()).append('\n');
-        java.util.List<QtProviderHealth.Item> health = QtProviderHealth.check(this, info);
-        sb.append("\nHealth:\n");
-        for (QtProviderHealth.Item item : health)
-            sb.append("  ").append(item.toString()).append('\n');
-        sb.append('\n');
-        return sb.toString();
+        return QtExample2Activity.class;
     }
 
-    private void prepareQml() throws Exception
+    @Override
+    protected void onPreload(QtProviderInfo info, StringBuilder log) throws Throwable
     {
         long prepareStartNanos = System.nanoTime();
-        QtProviderInfo info = QtProvider.find(this, PROVIDER_NAME);
-        if (info == null)
-            throw new IllegalStateException("Provider not installed: org.kde.ministro.provider." + PROVIDER_NAME);
+        log.append("Step: preparing QML assets...\n");
         Log.i(TAG, "provider: " + info.getPackageName()
                 + " nativeDir=" + info.getNativeLibraryDir()
                 + " libs=" + info.getLibraries().size());
@@ -98,12 +59,20 @@ public class Example2Activity extends Activity
         int count = QtProviderAssets.extract(this, info, "qml", qmlDir);
         long extractNanos = System.nanoTime() - extractStartNanos;
         long prepareNanos = System.nanoTime() - prepareStartNanos;
+        log.append("QML dir: ").append(qmlDir.getAbsolutePath()).append('\n');
+        log.append("Extracted QML assets: ").append(count).append('\n');
+        log.append("QML extract time: ").append(QtLoadTimer.formatMillis(extractNanos)).append('\n');
+        log.append("Prepare time: ").append(QtLoadTimer.formatMillis(prepareNanos)).append('\n');
         Log.i(TAG, "extracted qml assets: " + count);
         if (count == 0)
             throw new IllegalStateException("Provider has no qml assets: " + info.getPackageName());
 
         setTimingEnv("MINISTRO_TIMING_PREPARE_MS", prepareNanos);
         setTimingEnv("MINISTRO_TIMING_EXTRACT_MS", extractNanos);
+        log.append("Timing env: MINISTRO_TIMING_PREPARE_MS=")
+                .append(QtLoadTimer.formatMillis(prepareNanos)).append('\n');
+        log.append("Timing env: MINISTRO_TIMING_EXTRACT_MS=")
+                .append(QtLoadTimer.formatMillis(extractNanos)).append('\n');
     }
 
     private static void setTimingEnv(String key, long nanos)

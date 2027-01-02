@@ -31,6 +31,7 @@ import java.util.Objects;
 
 import dalvik.system.DexClassLoader;
 
+import org.kde.ministro.QtPreloadActivity;
 import org.kde.ministro.QtRuntimeCheck;
 
 public abstract class QtLoader {
@@ -55,6 +56,7 @@ public abstract class QtLoader {
     private final StringBuilder m_libraryLoadDetail = new StringBuilder();
     private final ArrayList<String> m_loadedLibraryPaths = new ArrayList<>();
     private long m_mainLibraryLoadNanos = 0;
+    private String m_lastLoadError = null;
 
     private static String formatMillis(long nanos) {
         return String.format(Locale.US, "%.1f", nanos / 1000000.0);
@@ -520,59 +522,108 @@ public abstract class QtLoader {
         setEnvironmentVariable("QML_PLUGIN_PATH", pluginPath);
 
         // Load native Qt APK libraries
-        ArrayList<String> nativeLibraries = getQtLibrariesList();
-        nativeLibraries.addAll(getLocalLibrariesList());
+        try {
+            ArrayList<String> nativeLibraries = getQtLibrariesList();
+            nativeLibraries.addAll(getLocalLibrariesList());
 
-        if (Debug.isDebuggerConnected()) {
-            final String debuggerSleepEnvVarName = "QT_ANDROID_DEBUGGER_MAIN_THREAD_SLEEP_MS";
-            int debuggerSleepMs = 3000;
-            if (Os.getenv(debuggerSleepEnvVarName) != null) {
-                try {
-                   debuggerSleepMs = Integer.parseInt(Os.getenv(debuggerSleepEnvVarName));
-                } catch (NumberFormatException ignored) {
+            if (Debug.isDebuggerConnected()) {
+                final String debuggerSleepEnvVarName = "QT_ANDROID_DEBUGGER_MAIN_THREAD_SLEEP_MS";
+                int debuggerSleepMs = 3000;
+                if (Os.getenv(debuggerSleepEnvVarName) != null) {
+                    try {
+                       debuggerSleepMs = Integer.parseInt(Os.getenv(debuggerSleepEnvVarName));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+
+                if (debuggerSleepMs > 0) {
+                    Log.i(QtTAG, "Sleeping for " + debuggerSleepMs +
+                                 "ms, helping the native debugger to settle. " +
+                                 "Use the env " + debuggerSleepEnvVarName +
+                                 " variable to change this value.");
+                    QtNative.getQtThread().sleep(debuggerSleepMs);
                 }
             }
 
-            if (debuggerSleepMs > 0) {
-                Log.i(QtTAG, "Sleeping for " + debuggerSleepMs +
-                             "ms, helping the native debugger to settle. " +
-                             "Use the env " + debuggerSleepEnvVarName +
-                             " variable to change this value.");
-                QtNative.getQtThread().sleep(debuggerSleepMs);
+            m_libraryLoadDetail.setLength(0);
+            m_loadedLibraryPaths.clear();
+            m_mainLibraryLoadNanos = 0;
+            m_lastLoadError = null;
+            long librariesStartNanos = System.nanoTime();
+            if (!loadLibraries(nativeLibraries)) {
+                Log.e(QtTAG, "Loading Qt native libraries failed");
+                showLoadError("Loading Qt native libraries failed");
+                finish();
+                return;
             }
-        }
 
-        m_libraryLoadDetail.setLength(0);
-        m_loadedLibraryPaths.clear();
-        m_mainLibraryLoadNanos = 0;
-        long librariesStartNanos = System.nanoTime();
-        if (!loadLibraries(nativeLibraries)) {
-            Log.e(QtTAG, "Loading Qt native libraries failed");
-            finish();
-            return;
-        }
+            // add all bundled Qt libs to loader params
+            ArrayList<String> bundledLibraries = new ArrayList<>(preferredAbiLibs(getBundledLibs()));
+            if (!loadLibraries(bundledLibraries)) {
+                Log.e(QtTAG, "Loading Qt bundled libraries failed");
+                showLoadError("Loading Qt bundled libraries failed");
+                finish();
+                return;
+            }
 
-        // add all bundled Qt libs to loader params
-        ArrayList<String> bundledLibraries = new ArrayList<>(preferredAbiLibs(getBundledLibs()));
-        if (!loadLibraries(bundledLibraries)) {
-            Log.e(QtTAG, "Loading Qt bundled libraries failed");
+            if (m_mainLibName == null)
+                m_mainLibName = getMetaData("android.app.lib_name");
+            // Load main lib
+            boolean mainLoaded = loadMainLibrary(m_mainLibName + "_" + m_preferredAbi);
+            long totalLibrariesNanos = System.nanoTime() - librariesStartNanos;
+            setEnvironmentVariable("MINISTRO_TIMING_LIBS_MS", formatMillis(totalLibrariesNanos));
+            setEnvironmentVariable("MINISTRO_TIMING_MAIN_LIB_MS", formatMillis(m_mainLibraryLoadNanos));
+            setEnvironmentVariable("MINISTRO_TIMING_LIB_DETAIL", m_libraryLoadDetail.toString());
+            setEnvironmentVariable("MINISTRO_RUNTIME_CHECK",
+                    QtRuntimeCheck.format(new ArrayList<>(m_loadedLibraryPaths)));
+            if (!mainLoaded) {
+                Log.e(QtTAG, "Loading main library failed");
+                showLoadError("Loading main library failed");
+                finish();
+            }
+        } catch (Throwable t) {
+            Log.e(QtTAG, "loadQtLibraries failed", t);
+            if (m_lastLoadError == null)
+                m_lastLoadError = t.toString();
+            showLoadError("Qt library load failed");
             finish();
-            return;
         }
+    }
 
-        if (m_mainLibName == null)
-            m_mainLibName = getMetaData("android.app.lib_name");
-        // Load main lib
-        boolean mainLoaded = loadMainLibrary(m_mainLibName + "_" + m_preferredAbi);
-        long totalLibrariesNanos = System.nanoTime() - librariesStartNanos;
-        setEnvironmentVariable("MINISTRO_TIMING_LIBS_MS", formatMillis(totalLibrariesNanos));
-        setEnvironmentVariable("MINISTRO_TIMING_MAIN_LIB_MS", formatMillis(m_mainLibraryLoadNanos));
-        setEnvironmentVariable("MINISTRO_TIMING_LIB_DETAIL", m_libraryLoadDetail.toString());
-        setEnvironmentVariable("MINISTRO_RUNTIME_CHECK",
-                QtRuntimeCheck.format(new ArrayList<>(m_loadedLibraryPaths)));
-        if (!mainLoaded) {
-            Log.e(QtTAG, "Loading main library failed");
-            finish();
+    private void showLoadError(String title)
+    {
+        StringBuilder detail = new StringBuilder();
+        detail.append(title).append('\n');
+        detail.append("Provider: ").append(getMetaData("org.kde.ministro.qt_provider")).append('\n');
+        detail.append("Package: ").append(m_context.getPackageName()).append('\n');
+        detail.append("Native dir: ").append(m_nativeLibrariesDir).append('\n');
+        detail.append("Application native dir: ").append(m_applicationLibrariesDir).append('\n');
+        detail.append("Provider native dir: ").append(m_providerLibrariesDir).append('\n');
+        detail.append("Main lib: ").append(m_mainLibName).append('\n');
+        detail.append("ABI: ").append(m_preferredAbi).append('\n');
+        if (m_lastLoadError != null)
+            detail.append("Error: ").append(m_lastLoadError).append('\n');
+        detail.append("\nLibrary load detail:\n");
+        if (m_libraryLoadDetail.length() == 0)
+            detail.append("  (none)\n");
+        else {
+            for (String item : m_libraryLoadDetail.toString().split(";", -1))
+                detail.append("  ").append(item).append('\n');
+        }
+        detail.append("\nLoaded libraries:\n");
+        for (String path : m_loadedLibraryPaths)
+            detail.append("  ").append(path).append('\n');
+        try {
+            detail.append("\nRuntime check:\n")
+                  .append(QtRuntimeCheck.format(new ArrayList<>(m_loadedLibraryPaths)));
+        } catch (Throwable t) {
+            detail.append("\nRuntime check error: ").append(t).append('\n');
+        }
+        try {
+            QtPreloadActivity.showError(m_context, title, detail.toString(),
+                    getMetaData("org.kde.ministro.qt_provider"));
+        } catch (Throwable t) {
+            Log.e(QtTAG, "Failed to show preload error activity", t);
         }
     }
 
@@ -588,10 +639,12 @@ public abstract class QtLoader {
                 loadedLib = library;
                 m_loadedLibraryPaths.add(library);
             } else {
+                m_lastLoadError = "Library not found: " + library;
                 Log.e(QtTAG, "Can't find '" + library + "'");
             }
-        } catch (Exception e) {
-            Log.e(QtTAG, "Can't load '" + library + "'", e);
+        } catch (Throwable t) {
+            m_lastLoadError = "Can't load '" + library + "': " + t;
+            Log.e(QtTAG, "Can't load '" + library + "'", t);
         }
 
         return loadedLib;
