@@ -27,6 +27,7 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -143,6 +144,35 @@ public class ProviderIndex
                 best = e;
         }
         return best;
+    }
+
+    public static List<Entry> filter(List<Entry> entries, String providerName, String abi)
+    {
+        ArrayList<Entry> out = new ArrayList<Entry>();
+        if (entries == null)
+            return out;
+        for (Entry e : entries)
+        {
+            if (providerName != null && providerName.length() > 0
+                    && !providerName.equals(e.name))
+                continue;
+            if (abi != null && abi.length() > 0 && !abi.equals(e.abi))
+                continue;
+            out.add(e);
+        }
+        Collections.sort(out, new Comparator<Entry>()
+        {
+            public int compare(Entry a, Entry b)
+            {
+                int c = a.name.compareTo(b.name);
+                if (c != 0)
+                    return c;
+                if (a.versionCode != b.versionCode)
+                    return b.versionCode - a.versionCode;
+                return a.abi.compareTo(b.abi);
+            }
+        });
+        return out;
     }
 
     public static String fetchIndex(Context context, LogCallback log) throws Exception

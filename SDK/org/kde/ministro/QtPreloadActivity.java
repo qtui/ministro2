@@ -28,6 +28,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -46,10 +47,26 @@ public class QtPreloadActivity extends Activity
     public static final String EXTRA_PROVIDER_PACKAGE =
             "org.kde.ministro.extra.PROVIDER_PACKAGE";
 
+    public static final String ACTION_REQUEST_PROVIDER =
+            "org.kde.ministro.action.REQUEST_PROVIDER";
+    public static final String EXTRA_PROVIDER_NAME =
+            "org.kde.ministro.extra.PROVIDER_NAME";
+    public static final String EXTRA_ABI =
+            "org.kde.ministro.extra.ABI";
+    public static final String EXTRA_CALLER_PACKAGE =
+            "org.kde.ministro.extra.CALLER_PACKAGE";
+    public static final String EXTRA_RESULT =
+            "org.kde.ministro.extra.RESULT";
+    public static final String EXTRA_RESULT_MESSAGE =
+            "org.kde.ministro.extra.RESULT_MESSAGE";
+    private static final int REQ_INSTALL_PROVIDER = 7001;
+    private static final String MANAGER_PACKAGE = "org.kde.necessitas.ministro";
+
     private TextView mStatus;
     private TextView mDetail;
     private ProgressBar mProgress;
     private final StringBuilder mLog = new StringBuilder();
+    private boolean mInstallRequested = false;
 
     public static void showError(Context context, String title, String detail,
                                  String providerPackage)
@@ -228,8 +245,24 @@ public class QtPreloadActivity extends Activity
             appendLog("Step: finding provider...");
             QtProviderInfo provider = QtProvider.find(this, providerName);
             if (provider == null)
-                throw new IllegalStateException(
-                        "Provider not installed: org.kde.ministro.provider." + providerName);
+            {
+                String providerPackage = "org.kde.ministro.provider." + providerName;
+                appendLog("Provider not installed: " + providerPackage);
+                appendLog("Device ABI: " + (Build.VERSION.SDK_INT >= 21 && Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0
+                        ? Build.SUPPORTED_ABIS[0] : Build.CPU_ABI));
+                appendLog("Manager package: " + MANAGER_PACKAGE);
+                if (!mInstallRequested && requestProviderInstall(providerName, providerPackage))
+                {
+                    mInstallRequested = true;
+                    mStatus.setText("Requesting Ministro Manager...");
+                    appendLog("");
+                    appendLog("Step: requesting Ministro Manager to install provider...");
+                    appendLog("Waiting for install result, then retry.");
+                    mDetail.setText(mLog.toString());
+                    return;
+                }
+                throw new IllegalStateException("Provider not installed: " + providerPackage);
+            }
 
             appendLog("Provider package: " + provider.getPackageName());
             appendLog("Provider version: " + provider.getVersionName());
@@ -267,6 +300,56 @@ public class QtPreloadActivity extends Activity
         {
             fail("Qt preload failed", t);
         }
+    }
+
+    private boolean requestProviderInstall(String providerName, String providerPackage)
+    {
+        Intent intent = new Intent(ACTION_REQUEST_PROVIDER);
+        intent.setPackage(MANAGER_PACKAGE);
+        intent.putExtra(EXTRA_PROVIDER_NAME, providerName);
+        intent.putExtra(EXTRA_PROVIDER_PACKAGE, providerPackage);
+        intent.putExtra(EXTRA_CALLER_PACKAGE, getPackageName());
+        if (Build.VERSION.SDK_INT >= 21 && Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0)
+            intent.putExtra(EXTRA_ABI, Build.SUPPORTED_ABIS[0]);
+        else
+            intent.putExtra(EXTRA_ABI, Build.CPU_ABI);
+        try
+        {
+            if (intent.resolveActivity(getPackageManager()) == null)
+            {
+                appendLog("Ministro Manager not found: " + MANAGER_PACKAGE);
+                return false;
+            }
+            startActivityForResult(intent, REQ_INSTALL_PROVIDER);
+            appendLog("Started: " + intent);
+            return true;
+        }
+        catch (Throwable t)
+        {
+            appendLog("Failed to start Ministro Manager: " + t);
+            return false;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data)
+    {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_INSTALL_PROVIDER)
+            return;
+
+        String result = data != null ? data.getStringExtra(EXTRA_RESULT) : null;
+        String message = data != null ? data.getStringExtra(EXTRA_RESULT_MESSAGE) : null;
+        appendLog("");
+        appendLog("Manager resultCode: " + resultCode);
+        appendLog("Manager result: " + String.valueOf(result));
+        appendLog("Manager message: " + String.valueOf(message));
+        appendLog("Step: retrying provider lookup...");
+        mStatus.setText("Loading Qt libraries...");
+        mProgress.setIndeterminate(true);
+        mProgress.setVisibility(View.VISIBLE);
+        mDetail.setText(mLog.toString());
+        runPreload();
     }
 
     private void fail(String title, Throwable t)
