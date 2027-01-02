@@ -55,9 +55,7 @@ public class MainActivity extends Activity
             @Override
             public void onClick(View v)
             {
-                Toast.makeText(MainActivity.this,
-                        R.string.provider_management_not_implemented,
-                        Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(MainActivity.this, ProviderListActivity.class));
             }
         });
 

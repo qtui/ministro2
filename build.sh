@@ -73,7 +73,7 @@ echo "==> [4/7] compiling resources"
     --target-sdk-version 24 --auto-add-overlay "$OUT/res.zip"
 
 echo "==> [5/7] compiling Java"
-find "$SRC/java" "$GEN" -name '*.java' > "$OUT/sources.txt"
+find "$SRC/java" "$GEN" "$ROOT/SDK/org/kde/ministro" -name '*.java' > "$OUT/sources.txt"
 "$JAVA_HOME/bin/javac" -source 8 -target 8 -bootclasspath "$PLATFORM" \
     -classpath "$PLATFORM" -d "$CLASSES" @"$OUT/sources.txt"
 
@@ -86,6 +86,9 @@ echo "==> [7/7] packaging and signing"
 cp "$OUT/resources.apk" "$OUT/unsigned.apk"
 (cd "$DEX" && zip -q "$OUT/unsigned.apk" classes.dex)
 (cd "$OUT" && zip -q -r "$OUT/unsigned.apk" lib)
+if [ -d "$SRC/assets" ]; then
+    (cd "$SRC" && zip -q -r "$OUT/unsigned.apk" assets)
+fi
 "$BT/zipalign" -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 
 if [ ! -f "$KEYSTORE" ]; then

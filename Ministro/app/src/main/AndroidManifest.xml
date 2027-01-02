@@ -36,12 +36,30 @@
                 <action android:name="org.kde.necessitas.ministro.IMinistro" />
             </intent-filter>
         </service>
+
+        <activity android:name=".ProviderListActivity"
+                android:label="@string/provider_list_title"
+                android:exported="false" />
+
+        <activity android:name=".ProviderInstallActivity"
+                android:label="@string/provider_install_title"
+                android:exported="true">
+            <intent-filter>
+                <action android:name="org.kde.ministro.action.REQUEST_PROVIDER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name="org.kde.ministro.QtProviderInfoActivity"
+                android:exported="false" />
     </application>
 
     <uses-sdk android:minSdkVersion="4"/>
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 <!-- Android TV stuff -->
     <uses-feature android:name="android.software.leanback" android:required="false"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>

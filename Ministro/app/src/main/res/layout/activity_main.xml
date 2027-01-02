@@ -32,16 +32,16 @@
             android:text="@string/main_description" />
 
         <Button
-            android:id="@+id/install_qt_libs"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/main_install_qt_libs" />
-
-        <Button
             android:id="@+id/manage_providers"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
             android:text="@string/main_manage_providers" />
+
+        <Button
+            android:id="@+id/install_qt_libs"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/main_install_qt_libs" />
 
         <Button
             android:id="@+id/open_settings"
