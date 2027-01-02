@@ -73,7 +73,17 @@ echo "==> [4/7] compiling resources"
     --target-sdk-version 24 --auto-add-overlay "$OUT/res.zip"
 
 echo "==> [5/7] compiling Java"
-find "$SRC/java" "$GEN" "$ROOT/SDK/org/kde/ministro" -name '*.java' > "$OUT/sources.txt"
+find "$SRC/java" "$GEN" -name '*.java' > "$OUT/sources.txt"
+printf '%s\n' \
+    "$ROOT/SDK/org/kde/ministro/QtProvider.java" \
+    "$ROOT/SDK/org/kde/ministro/QtProviderInfo.java" \
+    "$ROOT/SDK/org/kde/ministro/QtProviderHealth.java" \
+    "$ROOT/SDK/org/kde/ministro/QtProviderAssets.java" \
+    "$ROOT/SDK/org/kde/ministro/QtProviderInfoActivity.java" \
+    "$ROOT/SDK/org/kde/ministro/QtProviderReport.java" \
+    "$ROOT/SDK/org/kde/ministro/QtElfInspector.java" \
+    "$ROOT/SDK/org/kde/ministro/QtRuntimeCheck.java" \
+    >> "$OUT/sources.txt"
 "$JAVA_HOME/bin/javac" -source 8 -target 8 -bootclasspath "$PLATFORM" \
     -classpath "$PLATFORM" -d "$CLASSES" @"$OUT/sources.txt"
 

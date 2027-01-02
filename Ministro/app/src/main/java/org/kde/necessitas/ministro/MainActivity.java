@@ -41,6 +41,15 @@ public class MainActivity extends Activity
         m_status = (TextView) findViewById(R.id.main_status);
         updateStatus();
 
+        ((Button) findViewById(R.id.install_provider)).setOnClickListener(new View.OnClickListener()
+        {
+            @Override
+            public void onClick(View v)
+            {
+                startActivity(new Intent(MainActivity.this, ProviderInstallActivity.class));
+            }
+        });
+
         ((Button) findViewById(R.id.install_qt_libs)).setOnClickListener(new View.OnClickListener()
         {
             @Override

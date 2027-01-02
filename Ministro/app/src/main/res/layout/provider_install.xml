@@ -10,7 +10,7 @@
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:textStyle="bold"
-        android:textSize="18sp"
+        android:textSize="20sp"
         android:text="@string/provider_install_title" />
 
     <ProgressBar
@@ -34,8 +34,8 @@
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
             android:textStyle="bold"
-            android:textSize="13sp"
-            android:textColor="#FF212121"
+            android:textSize="16sp"
+            android:textColor="@color/table_text"
             android:text="@string/provider_install_section_request" />
 
         <LinearLayout
@@ -47,17 +47,17 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1.1"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="#FF212121"
+                android:textColor="@color/table_text"
                 android:text="@string/provider_install_field_request" />
             <TextView
                 android:id="@+id/provider_install_request"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="2.0"
-                android:textSize="12sp"
-                android:textColor="#FF212121"
+                android:textSize="14sp"
+                android:textColor="@color/table_text"
                 android:textIsSelectable="true" />
         </LinearLayout>
 
@@ -70,17 +70,17 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1.1"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="#FF212121"
+                android:textColor="@color/table_text"
                 android:text="@string/provider_install_field_caller" />
             <TextView
                 android:id="@+id/provider_install_caller"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="2.0"
-                android:textSize="12sp"
-                android:textColor="#FF212121"
+                android:textSize="14sp"
+                android:textColor="@color/table_text"
                 android:textIsSelectable="true" />
         </LinearLayout>
 
@@ -93,17 +93,17 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1.1"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="#FF212121"
+                android:textColor="@color/table_text"
                 android:text="@string/provider_install_field_device_abi" />
             <TextView
                 android:id="@+id/provider_install_device_abi"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="2.0"
-                android:textSize="12sp"
-                android:textColor="#FF212121"
+                android:textSize="14sp"
+                android:textColor="@color/table_text"
                 android:textIsSelectable="true" />
         </LinearLayout>
     </LinearLayout>
@@ -123,7 +123,7 @@
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:textStyle="bold"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:text="@string/provider_install_section_available" />
 
             <LinearLayout
@@ -138,9 +138,9 @@
                     android:layout_weight="1.6"
                     android:background="@drawable/table_header_cell"
                     android:padding="4dp"
-                    android:textSize="11sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_index_col_provider" />
 
                 <TextView
@@ -149,9 +149,9 @@
                     android:layout_weight="1.2"
                     android:background="@drawable/table_header_cell"
                     android:padding="4dp"
-                    android:textSize="11sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_index_col_qt" />
 
                 <TextView
@@ -160,9 +160,9 @@
                     android:layout_weight="1.0"
                     android:background="@drawable/table_header_cell"
                     android:padding="4dp"
-                    android:textSize="11sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_index_col_abi" />
 
                 <TextView
@@ -171,9 +171,9 @@
                     android:layout_weight="0.9"
                     android:background="@drawable/table_header_cell"
                     android:padding="4dp"
-                    android:textSize="11sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_index_col_size" />
 
                 <TextView
@@ -182,9 +182,9 @@
                     android:layout_weight="1.4"
                     android:background="@drawable/table_header_cell"
                     android:padding="4dp"
-                    android:textSize="11sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:gravity="center_horizontal"
                     android:text="@string/provider_index_col_action" />
             </LinearLayout>
@@ -201,7 +201,7 @@
                 android:layout_height="wrap_content"
                 android:padding="8dp"
                 android:gravity="center"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:text="@string/provider_not_found"
                 android:visibility="gone" />
 
@@ -210,7 +210,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:textStyle="bold"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:text="@string/provider_install_section_details" />
 
             <LinearLayout
@@ -225,9 +225,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_header_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_col_field" />
 
                 <TextView
@@ -236,9 +236,9 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_header_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_col_value" />
             </LinearLayout>
 
@@ -252,9 +252,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_field_provider" />
                 <TextView
                     android:id="@+id/provider_install_provider"
@@ -263,8 +263,8 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
-                    android:textColor="#FF212121"
+                    android:textSize="14sp"
+                    android:textColor="@color/table_text"
                     android:textIsSelectable="true" />
             </LinearLayout>
 
@@ -278,9 +278,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_field_package" />
                 <TextView
                     android:id="@+id/provider_install_package"
@@ -289,8 +289,8 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
-                    android:textColor="#FF212121"
+                    android:textSize="14sp"
+                    android:textColor="@color/table_text"
                     android:textIsSelectable="true" />
             </LinearLayout>
 
@@ -304,9 +304,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_field_qt" />
                 <TextView
                     android:id="@+id/provider_install_qt"
@@ -315,8 +315,8 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
-                    android:textColor="#FF212121"
+                    android:textSize="14sp"
+                    android:textColor="@color/table_text"
                     android:textIsSelectable="true" />
             </LinearLayout>
 
@@ -330,9 +330,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_field_abi" />
                 <TextView
                     android:id="@+id/provider_install_abi"
@@ -341,8 +341,8 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
-                    android:textColor="#FF212121"
+                    android:textSize="14sp"
+                    android:textColor="@color/table_text"
                     android:textIsSelectable="true" />
             </LinearLayout>
 
@@ -356,9 +356,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_field_version" />
                 <TextView
                     android:id="@+id/provider_install_version_code"
@@ -367,8 +367,8 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
-                    android:textColor="#FF212121"
+                    android:textSize="14sp"
+                    android:textColor="@color/table_text"
                     android:textIsSelectable="true" />
             </LinearLayout>
 
@@ -382,9 +382,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_field_revision" />
                 <TextView
                     android:id="@+id/provider_install_revision"
@@ -393,8 +393,8 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
-                    android:textColor="#FF212121"
+                    android:textSize="14sp"
+                    android:textColor="@color/table_text"
                     android:textIsSelectable="true" />
             </LinearLayout>
 
@@ -408,9 +408,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_field_file" />
                 <TextView
                     android:id="@+id/provider_install_file"
@@ -419,8 +419,8 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
-                    android:textColor="#FF212121"
+                    android:textSize="14sp"
+                    android:textColor="@color/table_text"
                     android:textIsSelectable="true" />
             </LinearLayout>
 
@@ -434,9 +434,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_field_size" />
                 <TextView
                     android:id="@+id/provider_install_size"
@@ -445,8 +445,8 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
-                    android:textColor="#FF212121"
+                    android:textSize="14sp"
+                    android:textColor="@color/table_text"
                     android:textIsSelectable="true" />
             </LinearLayout>
 
@@ -460,9 +460,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_field_sha256" />
                 <TextView
                     android:id="@+id/provider_install_sha256"
@@ -471,8 +471,8 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
-                    android:textColor="#FF212121"
+                    android:textSize="14sp"
+                    android:textColor="@color/table_text"
                     android:textIsSelectable="true" />
             </LinearLayout>
 
@@ -486,9 +486,9 @@
                     android:layout_weight="1.1"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#FF212121"
+                    android:textColor="@color/table_text"
                     android:text="@string/provider_install_field_url" />
                 <TextView
                     android:id="@+id/provider_install_url"
@@ -497,8 +497,8 @@
                     android:layout_weight="2.0"
                     android:background="@drawable/table_cell"
                     android:padding="5dp"
-                    android:textSize="12sp"
-                    android:textColor="#FF212121"
+                    android:textSize="14sp"
+                    android:textColor="@color/table_text"
                     android:textIsSelectable="true" />
             </LinearLayout>
 
@@ -507,7 +507,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:textStyle="bold"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:text="@string/provider_install_log_title" />
 
             <TextView
@@ -517,8 +517,8 @@
                 android:layout_marginTop="4dp"
                 android:background="@drawable/table_section_bg"
                 android:padding="8dp"
-                android:textSize="12sp"
-                android:textColor="#FF212121"
+                android:textSize="14sp"
+                android:textColor="@color/table_text"
                 android:textIsSelectable="true"
                 android:typeface="monospace" />
         </LinearLayout>

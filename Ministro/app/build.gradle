@@ -19,6 +19,9 @@ android {
         main {
             java.srcDirs += ['../../SDK']
             java.exclude 'qt/**'
+            java.exclude 'org/kde/ministro/QtLibraryLoader.java'
+            java.exclude 'org/kde/ministro/QtPreloadActivity.java'
+            java.exclude 'org/kde/ministro/QtLoadTimer.java'
         }
     }
 

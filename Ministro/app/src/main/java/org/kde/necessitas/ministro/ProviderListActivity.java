@@ -28,7 +28,6 @@ import org.kde.ministro.QtProviderInfoActivity;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -91,7 +90,8 @@ public class ProviderListActivity extends Activity
             libs.setText(String.valueOf(row.info.getLibraries().size()));
             health.setText(row.healthOk
                     ? R.string.provider_health_ok : R.string.provider_health_fail);
-            health.setTextColor(Color.parseColor(row.healthOk ? "#4CAF50" : "#F44336"));
+            health.setTextColor(getResources().getColor(
+                    row.healthOk ? R.color.provider_health_ok : R.color.provider_health_fail));
 
             infoButton.setOnClickListener(new View.OnClickListener()
             {

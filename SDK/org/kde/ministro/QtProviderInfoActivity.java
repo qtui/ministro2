@@ -22,7 +22,9 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -57,10 +59,21 @@ public class QtProviderInfoActivity extends Activity
         context.startActivity(createIntent(context, providerPackage));
     }
 
+    private boolean isNightMode()
+    {
+        if (Build.VERSION.SDK_INT < 8)
+            return false;
+        int mode = getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK;
+        return mode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState)
     {
-        setTheme(android.R.style.Theme_DeviceDefault_Light);
+        setTheme(isNightMode()
+                ? android.R.style.Theme_DeviceDefault
+                : android.R.style.Theme_DeviceDefault_Light);
         super.onCreate(savedInstanceState);
         setTitle("About Ministro / Provider");
 
@@ -85,7 +98,7 @@ public class QtProviderInfoActivity extends Activity
 
         m_details = new TextView(this);
         m_details.setTypeface(Typeface.MONOSPACE);
-        m_details.setTextSize(13);
+        m_details.setTextSize(15);
         m_details.setTextIsSelectable(true);
         m_details.setText("Loading provider information...");
         scroll.addView(m_details);

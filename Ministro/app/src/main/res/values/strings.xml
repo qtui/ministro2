@@ -27,8 +27,12 @@
     <string name="main_description">Shared Qt libraries for Qt applications</string>
     <string name="main_status">Ministro %1$s</string>
     <string name="main_status_unknown">Ministro version unknown</string>
-    <string name="main_install_qt_libs">Install / update Qt libraries</string>
-    <string name="main_manage_providers">Manage Qt providers</string>
+    <string name="main_install_provider">Install / update Qt Provider</string>
+    <string name="main_install_provider_hint">Download and install a Qt Provider package for this device</string>
+    <string name="main_manage_providers">Manage installed Providers</string>
+    <string name="main_manage_providers_hint">View installed Qt Providers, details and updates</string>
+    <string name="main_legacy_section">Legacy</string>
+    <string name="main_install_qt_libs">Legacy Qt libraries (Necessitas)</string>
     <string name="main_settings">Settings</string>
     <string name="main_about">About</string>
     <string name="main_about_message">Ministro manages shared Qt libraries for Qt applications.</string>
